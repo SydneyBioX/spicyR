@@ -302,6 +302,111 @@ double self_graph_variance(const SelfGraph& g, int n, bool allocation) {
   return V > 1e-11L * (1 + E * E) ? static_cast<double>(V) : 0.0;
 }
 
+// Exact random-labelling moments of O = sum_l X_l, X_l = [l in TO] [some k in N(l) is in FROM], for 0/1 FROM and TO
+// sets that may share cells (a group and its subtype; a self-pair is the case FROM = TO, where this is
+// self_graph_variance with the exact shared-neighbour term). For an ordered pair l != k whose FROM membership is
+// (cl, ck), given both are TO cells,
+//   E[X_l X_k] = 1 - t1 - t2 + t3, t1 = P(no FROM in N(l) \ {k}) unless k in N(l) and ck (then 0),
+//   t2 = P(no FROM in N(k) \ {l}) unless l in N(k) and cl, t3 = P(no FROM in (N(l) u N(k)) \ {l, k}) unless either,
+// each P(none of s given cells) = C(N - 2 - s, f) / C(N - 2, f), f the FROM cells left among the other N - 2. The sums of
+// these over all ordered pairs are kept, per class (both FROM, one FROM, neither), as coefficients of that function of s:
+// every pair as if unlinked and sharing no neighbour (from the degree distribution), then corrections for the pairs
+// that are linked or share a neighbour (as self_graph()).
+struct OverlapGraph {
+  int N = 0;
+  std::vector<double> deg_count, A11, Amix, A00;
+};
+
+OverlapGraph overlap_graph(int N, const std::vector<int>& ptr, const std::vector<int>& nb) {
+  OverlapGraph g; g.N = N;
+  std::vector<int> d(N);
+  int dmax = 0;
+  for (int l = 0; l < N; ++l) { d[l] = ptr[l + 1] - ptr[l]; dmax = std::max(dmax, d[l]); }
+  std::vector<int> iptr(N + 1, 0), inb(ptr[N]);
+  for (int e = 0; e < ptr[N]; ++e) ++iptr[nb[e] + 1];
+  for (int l = 0; l < N; ++l) iptr[l + 1] += iptr[l];
+  { std::vector<int> pos(iptr.begin(), iptr.end() - 1);
+    for (int l = 0; l < N; ++l) for (int e = ptr[l]; e < ptr[l + 1]; ++e) inb[pos[nb[e]]++] = l; }
+  g.deg_count.assign(dmax + 1, 0.0);
+  for (int l = 0; l < N; ++l) g.deg_count[d[l]] += 1;
+  std::vector<double> base(2 * dmax + 1, 0.0);
+  for (int x = 0; x <= dmax; ++x) {
+    if (!g.deg_count[x]) continue;
+    base[x] -= 2.0 * (N - 1) * g.deg_count[x];
+    base[2 * x] -= g.deg_count[x];
+    for (int y = 0; y <= dmax; ++y) if (g.deg_count[y]) base[x + y] += g.deg_count[x] * g.deg_count[y];
+  }
+  g.A11 = base; g.A00 = base; g.Amix = base;
+  for (double& v : g.Amix) v *= 2;   // both orders of the FROM / non-FROM pair
+  std::vector<char> out_mark(N, 0), in_mark(N, 0);
+  std::vector<int> common(N, 0), touched;
+  for (int l = 0; l < N; ++l) {
+    touched.clear();
+    auto touch = [&](int k) { if (!out_mark[k] && !in_mark[k] && !common[k]) touched.push_back(k); };
+    for (int e = ptr[l]; e < ptr[l + 1]; ++e) if (nb[e] > l) { touch(nb[e]); out_mark[nb[e]] = 1; }
+    for (int e = iptr[l]; e < iptr[l + 1]; ++e) if (inb[e] > l) { touch(inb[e]); in_mark[inb[e]] = 1; }
+    for (int e = ptr[l]; e < ptr[l + 1]; ++e) {
+      const int v = nb[e];
+      const int* first = std::upper_bound(inb.data() + iptr[v], inb.data() + iptr[v + 1], l);
+      for (const int* f = first; f < inb.data() + iptr[v + 1]; ++f) { touch(*f); ++common[*f]; }
+    }
+    for (int k : touched) {
+      const bool L1 = out_mark[k], L2 = in_mark[k];
+      const int sl = d[l] - L1, sk = d[k] - L2, u = d[l] + d[k] - common[k] - L1 - L2, s = d[l] + d[k];
+      // T_lk of class (cl, ck) minus its unlinked, no-shared-neighbour value, weight w
+      auto add = [&](std::vector<double>& A, bool cl, bool ck, double w) {
+        const bool z1 = L1 && ck, z2 = L2 && cl;
+        if (!z1) A[sl] -= w;
+        if (!z2) A[sk] -= w;
+        if (!z1 && !z2) A[u] += w;
+        A[d[l]] += w; A[d[k]] += w; A[s] -= w;
+      };
+      // each unordered pair once, for both orders (T_lk(cl, ck) = T_kl(ck, cl))
+      add(g.A11, true, true, 2); add(g.A00, false, false, 2); add(g.Amix, true, false, 2); add(g.Amix, false, true, 2);
+    }
+    for (int k : touched) { out_mark[k] = 0; in_mark[k] = 0; common[k] = 0; }
+  }
+  return g;
+}
+
+// E and Var of O (see OverlapGraph) for nF FROM, nT TO and nFT shared cells among the image's N.
+void overlap_graph_moments(const OverlapGraph& g, long long nF, long long nT, long long nFT, double& Eo, double& Vo) {
+  Eo = 0; Vo = 0;
+  const int N = g.N;
+  if (nT < 1 || N < 2) return;
+  auto lchoose = [](double a, double c) { return std::lgamma(a + 1) - std::lgamma(c + 1) - std::lgamma(a - c + 1); };
+  const double nT0 = static_cast<double>(nT - nFT);
+  // P(a cell with s given others has a FROM one among them), f FROM cells among the other N - 1
+  auto one_minus_g1 = [&](double s, double f) {
+    return N - 1 - s >= f ? -std::expm1(lchoose(N - 1 - s, f) - lchoose(N - 1, f)) : 1.0; };
+  long double E = 0;
+  for (std::size_t x = 0; x < g.deg_count.size(); ++x) if (g.deg_count[x]) {
+    long double e = 0;
+    if (nFT > 0) e += static_cast<long double>(nFT) / N * one_minus_g1(static_cast<double>(x), static_cast<double>(nF - 1));
+    if (nT0 > 0) e += static_cast<long double>(nT0) / N * one_minus_g1(static_cast<double>(x), static_cast<double>(nF));
+    E += g.deg_count[x] * e;
+  }
+  const long double NN = static_cast<long double>(N) * (N - 1);
+  auto part = [&](const std::vector<double>& A, double f, long double c) {
+    const double l2 = lchoose(N - 2, f);
+    long double sum = c * NN;
+    for (std::size_t x = 0; x < A.size(); ++x) if (A[x] != 0) {
+      const double h2 = N - 2 - static_cast<double>(x) >= f ? std::exp(lchoose(N - 2 - x, f) - l2) : 0.0;
+      sum += A[x] * static_cast<long double>(h2);
+    }
+    return sum;
+  };
+  long double S = 0;
+  const long double p11 = static_cast<long double>(nFT) * (nFT - 1) / NN, p10 = static_cast<long double>(nFT) * nT0 / NN,
+                    p00 = static_cast<long double>(nT0) * (nT0 - 1) / NN;
+  if (p11 > 0) S += p11 * part(g.A11, static_cast<double>(nF - 2), 1);
+  if (p10 > 0) S += p10 * part(g.Amix, static_cast<double>(nF - 1), 2);
+  if (p00 > 0) S += p00 * part(g.A00, static_cast<double>(nF), 1);
+  const long double V = E + S - E * E;
+  Eo = static_cast<double>(E);
+  Vo = V > 1e-11L * (1 + E * E) ? static_cast<double>(V) : 0.0;
+}
+
 }  // namespace
 
 double window_area(const double* x, const double* y, std::size_t n, Window window) {
@@ -1192,10 +1297,17 @@ void Dataset::self_variance_from_lists(int img, const std::vector<int>& ptr, con
 void Dataset::self_variance_approx(int img, const std::vector<int>& ptr, const std::vector<int>& nb, double r,
                                    int method, int cells, double* out_img) const {
   const std::size_t T = static_cast<std::size_t>(n_types_);
-  const int start = image_offsets_[img], N = image_offsets_[img + 1] - start;
+  const int N = image_offsets_[img + 1] - image_offsets_[img];
   bool any = false;
-  for (std::size_t a = 0; a < T; ++a) { const int na = type_count(img, static_cast<int>(a)); if (na >= 2 && na < N) any = true; }
+  std::vector<int> n(T);
+  for (std::size_t a = 0; a < T; ++a) { n[a] = type_count(img, static_cast<int>(a)); if (n[a] >= 2 && n[a] < N) any = true; }
   if (!any) return;
+  self_variance_approx_n(img, ptr, nb, r, method, cells, n.data(), static_cast<int>(T), out_img);
+}
+
+void Dataset::self_variance_approx_n(int img, const std::vector<int>& ptr, const std::vector<int>& nb, double r,
+                                     int method, int cells, const int* n, int count, double* out) const {
+  const int start = image_offsets_[img], N = image_offsets_[img + 1] - start;
   SelfGraph g; g.N = N;
   std::vector<int> d(N);
   int dmax = 0;
@@ -1285,7 +1397,7 @@ void Dataset::self_variance_approx(int img, const std::vector<int>& ptr, const s
     }
     for (std::size_t x = 0; x < hits.size(); ++x) if (hits[x]) A[x] += scale * static_cast<double>(hits[x]);
   }
-  for (std::size_t a = 0; a < T; ++a) out_img[a] = self_graph_variance(g, type_count(img, static_cast<int>(a)), true);
+  for (int i = 0; i < count; ++i) out[i] = self_graph_variance(g, n[i], true);
 }
 
 std::vector<double> Dataset::self_variances(bool knn, bool allocation, int self_var_method, int self_var_cells) const {
@@ -1660,6 +1772,108 @@ BinomialTrialsModelData Dataset::kontextual_binomial_model_data(int from, int to
     }
   }
   return out;
+}
+
+std::vector<double> Dataset::weighted_score_sums(const std::vector<double>& a, const std::vector<int>& ptr,
+                                                 const std::vector<int>& lab, const std::vector<double>& w,
+                                                 int n_labels, bool allocation) const {
+  if (grids_.empty() && n_images() > 0) throw std::logic_error("call build_radius_index first");
+  const std::size_t N = x_.size();
+  if (a.size() != N || ptr.size() != N + 1 || lab.size() != w.size() || static_cast<std::size_t>(ptr[N]) != lab.size())
+    throw std::invalid_argument("weighted_score_sums: one REF weight and one membership row per cell");
+  const double r2 = r_ * r_;
+  const std::size_t K = static_cast<std::size_t>(n_labels);
+  std::vector<double> out(static_cast<std::size_t>(n_images()) * K, 0.0);
+  for (int img = 0; img < n_images(); ++img) {
+    double* o = out.data() + static_cast<std::size_t>(img) * K;
+    const Grid& g = grids_[img];
+    for (int row = image_offsets_[img]; row < image_offsets_[img + 1]; ++row) {
+      if (ptr[row] == ptr[row + 1]) continue;
+      const double px = x_[row], py = y_[row];
+      long long bx = static_cast<long long>((px - g.xmin) / g.side);
+      long long by = static_cast<long long>((py - g.ymin) / g.side);
+      double prod = 1.0, sum = 0.0;
+      for (long long yy = std::max(0LL, by - 1); yy <= std::min(g.nby - 1, by + 1); ++yy)
+        for (long long xx = std::max(0LL, bx - 1); xx <= std::min(g.nbx - 1, bx + 1); ++xx) {
+          std::size_t bin = g.bin_offset + static_cast<std::size_t>(yy * g.nbx + xx);
+          for (std::size_t p = bin_start_[bin]; p < static_cast<std::size_t>(bin_start_[bin + 1]); ++p) {
+            const int j = grow_[p];
+            if (j == row) continue;
+            const double wa = a[j];
+            if (!(wa > 0)) continue;
+            double dx = gx_[p] - px, dy = gy_[p] - py;
+            if (dx * dx + dy * dy > r2) continue;
+            prod *= 1.0 - wa;
+            sum += wa;
+          }
+        }
+      const double h = allocation ? 1.0 - prod : sum;
+      for (int m = ptr[row]; m < ptr[row + 1]; ++m) o[lab[m]] += w[m] * h;
+    }
+  }
+  return out;
+}
+
+void Dataset::overlap_moments(const std::vector<double>& nF, const std::vector<double>& nT, const std::vector<double>& nFT,
+                              int n_pairs, int self_var_method, int self_var_cells, std::vector<double>& E,
+                              std::vector<double>& V) const {
+  if (grids_.empty() && n_images() > 0) throw std::logic_error("call build_radius_index first");
+  const std::size_t P = static_cast<std::size_t>(n_pairs), total = static_cast<std::size_t>(n_images()) * P;
+  if (nF.size() != total || nT.size() != total || nFT.size() != total)
+    throw std::invalid_argument("overlap_moments: one count per image and pair");
+  E.assign(total, 0.0); V.assign(total, 0.0);
+  auto lchoose = [](double n, double k) { return std::lgamma(n + 1) - std::lgamma(k + 1) - std::lgamma(n - k + 1); };
+  std::vector<int> ptr, nb, self_n, self_p;
+  std::vector<double> self_v;
+  for (int img = 0; img < n_images(); ++img) {
+    const int N = image_offsets_[img + 1] - image_offsets_[img];
+    const std::size_t at = static_cast<std::size_t>(img) * P;
+    self_n.clear(); self_p.clear();
+    bool other = false;
+    for (std::size_t p = 0; p < P; ++p) {
+      const long long f = std::llround(nF[at + p]), t = std::llround(nT[at + p]), ft = std::llround(nFT[at + p]);
+      if (t < 1) continue;
+      if (f == t && ft == t) { self_n.push_back(static_cast<int>(t)); self_p.push_back(static_cast<int>(p)); }
+      else other = true;
+    }
+    if (self_n.empty() && !other) continue;
+    own_neighbour_lists(img, false, ptr, nb);
+    if (!self_n.empty() && N >= 2) {
+      // as self_any_from_counts and self_variances (the radius graph, allocation)
+      std::vector<double> deg_count(static_cast<std::size_t>(N), 0.0);
+      for (int b = 0; b < N; ++b) deg_count[static_cast<std::size_t>(ptr[b + 1] - ptr[b])] += 1.0;
+      for (std::size_t i = 0; i < self_n.size(); ++i) {
+        const int na = self_n[i];
+        if (na < 2) continue;
+        const double m = na - 1, K = N - 1, lden = lchoose(K, m);
+        double S = 0;
+        for (int d = 1; d < N; ++d) {
+          if (deg_count[d] == 0) continue;
+          S += deg_count[d] * (K - d >= m ? -std::expm1(lchoose(K - d, m) - lden) : 1.0);
+        }
+        E[at + self_p[i]] = static_cast<double>(na) / N * S;
+      }
+      if (N >= 3) {
+        self_v.assign(self_n.size(), 0.0);
+        if (self_var_method != 0)
+          self_variance_approx_n(img, ptr, nb, r_, self_var_method, self_var_cells, self_n.data(),
+                                 static_cast<int>(self_n.size()), self_v.data());
+        else {
+          SelfGraph g = self_graph(N, ptr, nb, true);
+          for (std::size_t i = 0; i < self_n.size(); ++i) self_v[i] = self_graph_variance(g, self_n[i], true);
+        }
+        for (std::size_t i = 0; i < self_n.size(); ++i) V[at + self_p[i]] = self_v[i];
+      }
+    }
+    if (other) {
+      OverlapGraph g = overlap_graph(N, ptr, nb);
+      for (std::size_t p = 0; p < P; ++p) {
+        const long long f = std::llround(nF[at + p]), t = std::llround(nT[at + p]), ft = std::llround(nFT[at + p]);
+        if (t < 1 || (f == t && ft == t)) continue;
+        overlap_graph_moments(g, f, t, ft, E[at + p], V[at + p]);
+      }
+    }
+  }
 }
 
 }  // namespace spicyglm

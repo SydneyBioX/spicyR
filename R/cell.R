@@ -279,26 +279,39 @@ enumerate_pairs <- function(from, to, all_types, family, parent = NULL) {
 ## spicy() with soft cell type membership (cellWeights): for each `from` label, one neighbour pass gives the
 ## weighted random-labelling sums of every `to` label (Dataset::weighted_excess_sums); each pair's image rows then go
 ## through the side, the image random effect and the test as .cell_pair_test() takes them for cell types. With 0/1
-## weights the results are those of the cell types. Self-pairs are not tested.
+## weights the results are those of the cell types. Allocation with 0/1 labels that share cells (a self-pair, or a
+## group and one of its subtypes): O counts the `to` cells with a `from` cell other than themselves within r, under
+## random labelling of all the image's cells (.overlap_rows()); a self-pair of a cell type then gives the cell-type
+## self-pair. Other self-pairs (soft weights, the count effect, survival) are not tested.
 .cell_weighted <- function(ctx, memb, pairs, r, effect, variance, adjust, Z_extra, survival = FALSE, sv = NULL,
                            covariates = NULL) {
   allocation <- effect == "allocation"
   dataset_build_radius_index(ctx$data, r)
   csr <- .membership_rows(memb, ctx$ord)
   K <- length(memb$labels)
-  pairs <- Filter(function(p) p[1] != p[2], pairs)
+  ov <- if (allocation && !survival) .membership_overlap(ctx, memb) else NULL
+  overlapping <- function(p) !is.null(ov) && ov$binary[match(p[1], memb$labels)] && ov$binary[match(p[2], memb$labels)] &&
+    ov$shared[match(p[1], memb$labels), match(p[2], memb$labels)] > 0
+  pairs <- Filter(function(p) p[1] != p[2] || overlapping(p), pairs)
   if (!length(pairs)) stop("with `cellWeights`, `from` and `to` must give at least one pair of different labels.",
                            call. = FALSE)
   from <- vapply(pairs, `[`, "", 1L); to <- vapply(pairs, `[`, "", 2L)
+  is_ov <- vapply(pairs, overlapping, TRUE)
+  mom <- if (any(is_ov)) .overlap_moments(ctx, memb, ov, from[is_ov], to[is_ov])
   fits <- vector("list", length(pairs))
   wctx <- .weighted_context(ctx, memb)
   for (f in unique(from)) {
     jf <- match(f, memb$labels)
     a <- numeric(memb$nCells); sel <- memb$j == jf; a[memb$i[sel]] <- memb$x[sel]
     sums <- dataset_weighted_excess_sums(ctx$data, a[ctx$ord], csr$ptr, csr$lab, csr$w, K, allocation)
+    all_sums <- if (any(is_ov & from == f)) dataset_weighted_score_sums(ctx$data, a[ctx$ord], csr$ptr, csr$lab, csr$w, K,
+                                                                       allocation)
     for (k in which(from == f)) {
       t <- to[k]
-      rows <- stats_weighted_image_rows(sums, K, match(t, memb$labels) - 1L, allocation, ctx$image_group)
+      rows <- if (is_ov[k]) { q <- sum(is_ov[seq_len(k)])
+                              .overlap_rows(all_sums[match(t, memb$labels), ], mom$E[q, ], mom$V[q, ], mom$nT[q, ],
+                                            ctx$image_group) }
+              else stats_weighted_image_rows(sums, K, match(t, memb$labels) - 1L, allocation, ctx$image_group)
       rows$unit <- ctx$image_unit[rows$img + 1L]
       if (!is.null(ctx$image_group)) rows$group <- ctx$image_group[rows$img + 1L]
       side <- if (allocation) { if (sum(rows$O - rows$E) < 0) "avoid" else "attract" }
@@ -315,6 +328,48 @@ enumerate_pairs <- function(from, to, all_types, family, parent = NULL) {
   tab <- if (survival) .cell_survival_table(fits, adjust, covariates)
          else .cell_table(fits, ctx, adjust || !is.null(Z_extra))
   list(table = tab, fits = fits)
+}
+
+## Labels with 0/1 weights only (binary), and the cells each pair of labels shares, per image (images x labels x labels)
+## and in all (shared).
+.membership_overlap <- function(ctx, memb) {
+  K <- length(memb$labels)
+  binary <- rep(TRUE, K); binary[unique(memb$j[memb$x != 1])] <- FALSE
+  img <- ctx$cells$image_map[as.integer(ctx$cells$image)][memb$i] + 1L
+  by_image <- array(0, c(ctx$n_images, K, K))
+  for (s in split(seq_along(memb$i), factor(img, levels = seq_len(ctx$n_images)))) {
+    if (!length(s)) next
+    X <- matrix(0, length(unique(memb$i[s])), K)
+    X[cbind(match(memb$i[s], unique(memb$i[s])), memb$j[s])] <- 1
+    by_image[img[s[1]], , ] <- crossprod(X)
+  }
+  list(binary = binary, by_image = by_image, shared = apply(by_image, c(2, 3), sum))
+}
+
+## Random-labelling moments (Dataset::overlap_moments) of the labels that share cells, pairs x images; self-pairs with
+## spicy()'s selfVariance.
+.overlap_moments <- function(ctx, memb, ov, from, to) {
+  jf <- match(from, memb$labels); jt <- match(to, memb$labels)
+  pick <- function(a, b) vapply(seq_along(a), function(i) ov$by_image[, a[i], b[i]], numeric(ctx$n_images))
+  nF <- t(pick(jf, jf)); nT <- t(pick(jt, jt)); nFT <- t(pick(jf, jt))
+  dim(nF) <- dim(nT) <- dim(nFT) <- c(length(jf), ctx$n_images)
+  sv <- .self_var_opts(ctx)
+  m <- dataset_overlap_moments(ctx$data, nF, nT, nFT, sv$method, sv$cells)
+  m$nT <- nT
+  m
+}
+
+## The image rows of a pair of labels that share cells (as stats_weighted_image_rows): O over all the image's cells, its
+## random-labelling mean E and variance v, n the `to` cells; allocation side and room guard as allocation_image_rows.
+.overlap_rows <- function(O, E, v, nB, image_group) {
+  keep <- nB > 0 & v > 0
+  if (!is.null(image_group)) keep <- keep & !is.na(image_group) & image_group >= 0
+  d <- data.frame(img = which(keep) - 1L, O = O[keep], E = E[keep], n = nB[keep], v = v[keep])
+  avoid <- sum(d$O - d$E) < 0
+  d$n <- if (avoid) d$E else d$n - d$E
+  d <- d[d$n >= 1, , drop = FALSE]
+  rownames(d) <- NULL
+  d
 }
 
 ## Add the allocation side and the between-image variance of a fit to its table row(s).

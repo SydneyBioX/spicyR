@@ -226,6 +226,20 @@ class Dataset {
   std::vector<double> weighted_excess_sums(const std::vector<double>& a, const std::vector<int>& ptr,
                                            const std::vector<int>& lab, const std::vector<double>& w, int n_labels,
                                            bool allocation) const;
+  // Labels that share cells (a self-pair, or a group and one of its subtypes): per image and label
+  // (img * n_labels + label), the sum of b h over ALL the image's cells, h as in weighted_excess_sums (the cell itself
+  // excluded), not only over the candidates. Needs build_radius_index.
+  std::vector<double> weighted_score_sums(const std::vector<double>& a, const std::vector<int>& ptr,
+                                          const std::vector<int>& lab, const std::vector<double>& w, int n_labels,
+                                          bool allocation) const;
+  // Allocation, 0/1 REF and TARGET sets that may share cells: the mean and variance, under random labelling of all
+  // the image's cells (the labels permuted, positions kept), of O = the number of TARGET cells with a REF cell other
+  // than themselves within r. Per image and pair (img * n_pairs + p): nF, nT, nFT the image's REF, TARGET and shared
+  // cells. A self-pair (nF = nT = nFT) gives self_any_expected and self_variances(false, true, self_var_method,
+  // self_var_cells) for a type of nF cells; other pairs the exact variance. Needs build_radius_index.
+  void overlap_moments(const std::vector<double>& nF, const std::vector<double>& nT, const std::vector<double>& nFT,
+                       int n_pairs, int self_var_method, int self_var_cells, std::vector<double>& E,
+                       std::vector<double>& V) const;
 
  private:
   struct Grid {
@@ -255,6 +269,9 @@ class Dataset {
   // the allocation self-pair variances of a radius graph (symmetric lists) with an approximate shared-neighbour term
   void self_variance_approx(int img, const std::vector<int>& ptr, const std::vector<int>& nb, double r, int method,
                             int cells, double* out_img) const;
+  // the same for any type counts: out[i] for n[i] cells, i < count
+  void self_variance_approx_n(int img, const std::vector<int>& ptr, const std::vector<int>& nb, double r, int method,
+                              int cells, const int* n, int count, double* out) const;
 
   std::vector<double> x_, y_;
   std::vector<int> type_, image_offsets_;
