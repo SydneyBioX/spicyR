@@ -46,11 +46,6 @@
     if (hi <= 255) "uint8" else if (hi <= 65535) "uint16" else "uint32"
 }
 
-## Rarr's name of a Zarr data type.
-.rarr_type <- \(type) switch(type,
-    bool="|b1", int8="|i1", uint8="|u1", int16="<i2", uint16="<u2", int32="<i4", uint32="<u4", float64="<f8",
-    stop("no Rarr data type for ", type))
-
 ## A Zarr v3 group, with attributes.
 .zarr_group <- function(p, attrs=NULL) {
     Rarr::write_zarr_group(dirname(p), basename(p), zarr_version=3L)
@@ -71,7 +66,7 @@
     dir.create(dirname(p), recursive=TRUE, showWarnings=FALSE)
     withCallingHandlers(   # an empty array has a chunk larger than itself, which Rarr warns of
         Rarr::create_empty_zarr_array(p, dim=as.integer(c(n, ncol)), chunk_dim=as.integer(c(ch, ncol)),
-            data_type=.rarr_type(type), order="C", zarr_version=3L),
+            data_type=type, order="C", zarr_version=3L),
         warning=\(w) if (n == 0) invokeRestart("muffleWarning"))
     for (r in .zarr_chunks(n, ch)) {
         v <- get(r[1], r[2])
