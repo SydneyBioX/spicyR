@@ -79,12 +79,21 @@
 
 ## A string scalar: a zero-dimensional string array (anndata's encoding of a string in uns).
 .zarr_write_string <- function(p, s) {
-    dir.create(p, recursive=TRUE, showWarnings=FALSE)
-    writeLines(paste0('{"zarr_format":3,"node_type":"array","shape":[],"data_type":"string",',
-        '"chunk_grid":{"name":"regular","configuration":{"chunk_shape":[]}},',
-        '"chunk_key_encoding":{"name":"default","configuration":{"separator":"/"}},"fill_value":"",',
-        '"codecs":[{"name":"vlen-utf8"},{"name":"zstd","configuration":{"level":0,"checksum":false}}],',
-        '"attributes":{"encoding-type":"string","encoding-version":"0.2.0"}}'), file.path(p, "zarr.json"))
+    Rarr::create_empty_zarr_array(
+        p, 
+        dim=integer(0), 
+        chunk_dim=integer(0), 
+        data_type="string", 
+        order="C", 
+        zarr_version=3L
+    )
+    Rarr::write_zarr_attributes(
+        p,
+        list(
+            `encoding-type`="string",
+            `encoding-version`="0.2.0"
+        )
+    )
     Rarr::update_zarr_array(p, s, list(1L))
     invisible(p)
 }
