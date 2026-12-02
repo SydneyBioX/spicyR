@@ -23,8 +23,13 @@
 #' the tests' z over the permutations is returned. The permutations come from a fixed seed, so a result always
 #' gives the same matrix, in R and in Python.
 #'
+#' With a survival outcome, each pair's test is the coefficient of the martingale residual (see [spicy()]), and
+#' `x$unitInfluence` holds each patient's CR2 contribution to it; their cross-products, divided by the two standard
+#' errors, estimate the correlation of the coefficients (`method = "cr2"` only). It is the correlation of the tests
+#' of `p_value` (with `adjustAbundance = TRUE`, the adjusted tests).
+#'
 #' @param x The output of [spicy()] (or [kontextualEngine()]) with two conditions, one radius (or `k`), no
-#'   adjustment (no `covariates`, `adjustAbundance = FALSE`) and `variance = "cr2"`.
+#'   adjustment (no `covariates`, `adjustAbundance = FALSE`) and `variance = "cr2"`; or with a survival outcome.
 #' @param method `"cr2"` (the default) or `"permutation"`.
 #' @param nPermutations The number of permutations for `method = "permutation"`.
 #' @param cores The number of threads for `method = "permutation"`.
@@ -47,9 +52,12 @@ testCorrelation <- function(x, method = c("cr2", "permutation"), nPermutations =
   method <- match.arg(method)
   if (!is(x, "SpicyResults") || !identical(x$method, "cell"))
     stop("`x` must be the output of spicy() with method = \"cell\".", call. = FALSE)
+  if (!is.null(x$unitInfluence)) return(.survival_correlation(x, method))
+  if (!is.null(x$survivalOutcome))
+    stop("`x` has no unitInfluence: refit the survival outcome with spicyR 2.1.2 or later.", call. = FALSE)
   if (is.null(x$conditionInformation))
-    stop("`x` has no conditionInformation: testCorrelation() needs a test of two conditions (not more conditions, a ",
-         "continuous condition or survival) from spicyR 1.99.59 or later.", call. = FALSE)
+    stop("`x` has no conditionInformation: testCorrelation() needs a test of two conditions or a survival outcome ",
+         "(not more conditions or a continuous condition) from spicyR 1.99.59 or later.", call. = FALSE)
   if (length(x$r) > 1L)
     stop("testCorrelation() needs one radius (or k): with several radii each pair's test combines them.", call. = FALSE)
   tab <- x$cellResults
@@ -80,6 +88,24 @@ testCorrelation <- function(x, method = c("cr2", "permutation"), nPermutations =
          "than CR2?).", call. = FALSE)
   R <- r$R
   R[is.nan(R)] <- NA_real_
+  dimnames(R) <- list(rownames(tab), rownames(tab))
+  R
+}
+
+## Survival: the cross-products of the patients' CR2 contributions to the score coefficients (x$unitInfluence).
+.survival_correlation <- function(x, method) {
+  if (method != "cr2")
+    stop("with a survival outcome testCorrelation() takes method = \"cr2\".", call. = FALSE)
+  tab <- x$cellResults
+  P <- x$unitInfluence[.cell_labels(tab), , drop = FALSE]
+  tested <- !is.na(tab$p_value)
+  P[!tested, ] <- NA_real_
+  se <- sqrt(rowSums(P^2))
+  if (!all(abs(se[tested] - tab$score_se[tested]) <= 1e-8 * tab$score_se[tested]))
+    stop("the patients' contributions of `x` do not give its standard errors.", call. = FALSE)
+  R <- tcrossprod(P / se)
+  R[is.nan(R)] <- NA_real_
+  diag(R)[tested] <- 1
   dimnames(R) <- list(rownames(tab), rownames(tab))
   R
 }

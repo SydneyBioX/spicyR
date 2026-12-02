@@ -871,6 +871,19 @@ enumerate_pairs <- function(from, to, all_types, family, parent = NULL) {
   m
 }
 
+## Survival: each patient's CR2 contribution to every pair's score coefficient (the coefficient of M), pairs x
+## patients (unit order). Its squares sum to the score's squared standard error; 0 for a patient with no row in the pair
+## (or no outcome); NA where the pair was not tested.
+.cell_unit_influence <- function(fits, ctx) {
+  m <- length(ctx$unit_labels)
+  out <- t(vapply(fits, function(o) {
+    v <- o$surv$influence
+    if (isTRUE(o$ok) && length(v) == m) v else rep(NA_real_, m) }, numeric(m)))
+  if (m == 1L) out <- t(out)
+  dimnames(out) <- list(vapply(fits, .cell_labels, ""), as.character(ctx$unit_labels))
+  out
+}
+
 ## Per-image weight of every pair: the image's share of its condition's information in the frailty model
 ## (sums to 1 within each condition); NA where the pair was not tested.
 .cell_image_weight <- function(fits, ctx) {

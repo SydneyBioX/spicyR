@@ -163,3 +163,142 @@ test_that("the df guard: a test on fewer than 1 Satterthwaite df, or infinite df
   z <- spicyR:::stats_survival_test(rows, 0:3, 4L, M, 1:4, c(1L, 0L, 0L, 0L), matrix(0, 4, 0), matrix(0, 4, 0))
   expect_false(z$ok); expect_identical(z$reason, "too_few_df")
 })
+
+## The patients' CR2 contributions to the score coefficient ($unitInfluence), for testCorrelation() and muster.
+ref_fit <- function(d, unit, Z, tau2) {
+  idx <- split(seq_len(nrow(d)), factor(unit, levels = unique(unit)))
+  V <- lapply(idx, function(u) diag(d$v[u], length(u)) + tau2 * tcrossprod(d$n[u])); W <- lapply(V, solve)
+  D <- lapply(idx, function(u) d$n[u] * Z[u, , drop = FALSE]); Y <- lapply(idx, function(u) d$O[u] - d$E[u])
+  B <- solve(Reduce(`+`, Map(function(D, W) t(D) %*% W %*% D, D, W)))
+  theta <- drop(B %*% Reduce(`+`, Map(function(D, W, y) t(D) %*% W %*% y, D, W, Y)))
+  list(idx = idx, V = V, W = W, D = D, B = B, e = Map(function(D, y) drop(y - D %*% theta), D, Y))
+}
+
+test_that("the core's influences are the CR2 contributions to the score coefficient, from the definitions", {
+  s <- sv_rows(scells, "T", "tumour"); rows <- s$rows; m <- s$m
+  M <- spicyR:::stats_cox_fit(s$time, s$event, matrix(0, m, 0))$martingale
+  z <- spicyR:::stats_survival_test(rows, rows$unit, m, M, s$time, s$event, matrix(0, nrow(rows), 0), matrix(0, m, 0))
+  expect_true(z$ok)
+  expect_length(z$influence, m)
+  expect_equal(sum(z$influence^2), z$score_se^2, tolerance = 1e-10)
+  Z <- cbind(1, M[rows$unit + 1L])
+  d <- spicyR:::stats_design_test(rows, rows$unit, m, Z, c(0, 1), -1)
+  zeta <- ref_cr2(ref_fit(rows, rows$unit, Z, d$tau2), c(0, 1))$zeta
+  expect_equal(z$influence[unique(rows$unit) + 1L], zeta, tolerance = 1e-8)
+  # not tested: no influences
+  z0 <- spicyR:::stats_survival_test(rows, rows$unit, m, M, s$time, rep(0L, m), matrix(0, nrow(rows), 0),
+                                     matrix(0, m, 0))
+  expect_false(z0$ok); expect_length(z0$influence, 0)
+})
+
+test_that("unitInfluence: one row per pair and one column per patient, squares summing to score_se^2", {
+  d <- scells; gone <- spats[c(3, 8)]
+  tm <- d$os[, 1]; tm[d$patient %in% gone] <- NA
+  d$os <- survival::Surv(tm, d$os[, 2])
+  for (ef in c("fraction", "count")) for (adj in c(FALSE, TRUE)) for (cv in list(NULL, "age", "depth")) {
+    res <- spicy(d, condition = "os", subject = "patient", r = 30, from = c("tumour", "T"), effect = ef,
+                 adjustAbundance = adj, covariates = cv)
+    tab <- res$cellResults; P <- res$unitInfluence
+    expect_identical(rownames(P), rownames(tab))
+    expect_setequal(colnames(P), spats)
+    tested <- !is.na(tab$p_value)
+    expect_true(any(tested))
+    expect_true(all(is.na(P[!tested, ])))
+    expect_false(anyNA(P[tested, ]))
+    expect_equal(sqrt(rowSums(P[tested, , drop = FALSE]^2)), tab$score_se[tested], tolerance = 1e-10,
+                 ignore_attr = TRUE)
+    expect_true(all(P[tested, gone] == 0))   # patients with no outcome contribute nothing
+  }
+})
+
+test_that("cellWeights with groups: self and nested pairs are tested, with their influences", {
+  M <- cbind(stats::model.matrix(~ cellType - 1, scells), lymph = as.numeric(scells$cellType %in% c("T", "B")))
+  colnames(M) <- sub("^cellType", "", colnames(M))
+  res <- spicy(scells, condition = "os", subject = "patient", r = 30, cellWeights = M,
+               from = c("T", "lymph", "tumour"), to = c("T", "lymph", "tumour"))
+  tab <- res$cellResults
+  expect_identical(nrow(tab), 9L)
+  for (k in c("T__T", "lymph__lymph", "T__lymph", "lymph__T", "tumour__lymph"))
+    expect_true(is.finite(tab[k, "p_value"]), info = k)
+  tested <- !is.na(tab$p_value)
+  expect_equal(sqrt(rowSums(res$unitInfluence[tested, , drop = FALSE]^2)), tab$score_se[tested],
+               tolerance = 1e-10, ignore_attr = TRUE)
+  # a pair of labels that share no cells is the pair of cell types
+  ct <- spicy(scells, condition = "os", subject = "patient", r = 30, from = "tumour", to = "T")
+  expect_equal(res$unitInfluence["tumour__T", ], ct$unitInfluence["tumour__T", ], tolerance = 1e-10)
+  expect_equal(tab["tumour__T", "p_value"], ct$cellResults$p_value, tolerance = 1e-10)
+})
+
+test_that("testCorrelation() of a survival fit: the cross-products of the patients' contributions", {
+  res <- spicy(scells, condition = "os", subject = "patient", r = 30, from = c("tumour", "T"))
+  R <- testCorrelation(res)
+  tab <- res$cellResults; tested <- !is.na(tab$p_value)
+  expect_identical(dimnames(R), list(rownames(tab), rownames(tab)))
+  expect_equal(R, t(R))
+  expect_equal(unname(diag(R)[tested]), rep(1, sum(tested)))
+  P <- res$unitInfluence[tested, , drop = FALSE]
+  expect_equal(R[tested, tested], tcrossprod(P / sqrt(rowSums(P^2))), tolerance = 1e-12, ignore_attr = TRUE)
+  expect_true(all(is.na(R[!tested, ])))
+  expect_error(testCorrelation(res, method = "permutation"), "cr2")
+  bad <- res; bad$unitInfluence[which(tested)[1], ] <- 2 * bad$unitInfluence[which(tested)[1], ]
+  expect_error(testCorrelation(bad), "standard errors")
+})
+
+test_that("influences under covariates are those of the M coefficient of the design tested", {
+  s <- sv_rows(scells, "T", "tumour"); rows <- s$rows; m <- s$m
+  W <- cbind(age = s$age)
+  M <- spicyR:::stats_cox_fit(s$time, s$event, W)$martingale
+  age_c <- s$age[rows$unit + 1L] - mean(s$age[rows$unit + 1L])
+  z <- spicyR:::stats_survival_test(rows, rows$unit, m, M, s$time, s$event, cbind(age = s$age[rows$unit + 1L]), W)
+  Z <- cbind(1, M[rows$unit + 1L], age_c)
+  d <- spicyR:::stats_design_test(rows, rows$unit, m, Z, c(0, 1, 0), -1)
+  zeta <- ref_cr2(ref_fit(rows, rows$unit, Z, d$tau2), c(0, 1, 0))$zeta
+  expect_equal(z$influence[unique(rows$unit) + 1L], zeta, tolerance = 1e-8)
+  # an image-level covariate: the adjusted design (patient-mean column, contrast padded with 0)
+  dep <- scells$depth[match(s$ctx$image_labels[rows$img + 1L], scells$imageID)]
+  z2 <- spicyR:::stats_survival_test(rows, rows$unit, m, M, s$time, s$event, cbind(dep), matrix(0, m, 0))
+  raw <- rows; raw$v <- rows$s2
+  a <- ref_adjusted_design(raw, rows$unit, cbind(1, M[rows$unit + 1L], dep - mean(dep)), 2)
+  zeta2 <- ref_cr2(ref_fit(a$rows, rows$unit, a$Z, a$tau2), c(0, 1, 0, 0))$zeta
+  expect_equal(z2$influence[unique(rows$unit) + 1L], zeta2, tolerance = 1e-7)
+})
+
+test_that("unitInfluence columns belong to their patients, whatever the order of the cells", {
+  a <- spicy(scells, condition = "os", subject = "patient", r = 30, from = "T", to = "tumour")
+  b <- spicy(scells[rev(seq_len(nrow(scells))), ], condition = "os", subject = "patient", r = 30, from = "T",
+             to = "tumour")
+  expect_equal(a$unitInfluence[, spats, drop = FALSE], b$unitInfluence[, spats, drop = FALSE], tolerance = 1e-10)
+  s <- sv_rows(scells, "T", "tumour")
+  M <- spicyR:::stats_cox_fit(s$time, s$event, matrix(0, s$m, 0))$martingale
+  z <- spicyR:::stats_survival_test(s$rows, s$rows$unit, s$m, M, s$time, s$event, matrix(0, nrow(s$rows), 0),
+                                    matrix(0, s$m, 0))
+  expect_equal(unname(a$unitInfluence[1, s$ctx$unit_labels]), z$influence, tolerance = 1e-10)
+})
+
+test_that("unitInfluence for k neighbours, no subject, soft weights, Kontextual and a fit without it", {
+  chk <- function(res) {
+    tab <- res$cellResults; ok <- !is.na(tab$p_value)
+    expect_true(any(ok))
+    expect_identical(rownames(res$unitInfluence), rownames(tab))
+    expect_equal(sqrt(rowSums(res$unitInfluence[ok, , drop = FALSE]^2)), tab$score_se[ok], tolerance = 1e-10,
+                 ignore_attr = TRUE)
+  }
+  chk(spicy(scells, condition = "os", subject = "patient", k = 8, from = "T"))
+  ns <- spicy(scells, condition = "os", r = 30, from = "T", to = "tumour"); chk(ns)
+  expect_setequal(colnames(ns$unitInfluence), unique(scells$imageID))
+  M <- cbind(stats::model.matrix(~ cellType - 1, scells), lymph = as.numeric(scells$cellType %in% c("T", "B")))
+  colnames(M) <- sub("^cellType", "", colnames(M))
+  set.seed(5); M[M == 1] <- stats::runif(sum(M == 1), 0.5, 1)
+  soft <- spicy(scells, condition = "os", subject = "patient", r = 30, cellWeights = M, from = c("T", "lymph"),
+                to = c("T", "lymph"))
+  chk(soft); expect_true(all(is.finite(soft$cellResults[c("T__T", "T__lymph", "lymph__T"), "p_value"])))
+  pdf <- data.frame(from = c("T", "B", "T"), to = c("tumour", "tumour", "macro"))
+  pdf$parent <- list(c("tumour", "B"), c("tumour", "T"), c("T", "B", "macro"))
+  kt <- kontextualEngine(scells, pdf, condition = "os", subject = "patient", r = 30)
+  chk(kt)
+  expect_equal(dim(testCorrelation(kt)), rep(nrow(kt$cellResults), 2))
+  adj <- spicy(scells, condition = "os", subject = "patient", r = 30, from = "T", adjustAbundance = TRUE)
+  chk(adj); expect_true(is.matrix(testCorrelation(adj)))
+  old <- adj; old$unitInfluence <- NULL
+  expect_error(testCorrelation(old), "2.1.2")
+})

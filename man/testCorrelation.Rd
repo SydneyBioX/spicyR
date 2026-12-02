@@ -13,7 +13,7 @@ testCorrelation(
 }
 \arguments{
 \item{x}{The output of \code{\link[=spicy]{spicy()}} (or \code{\link[=kontextualEngine]{kontextualEngine()}}) with two conditions, one radius (or \code{k}), no
-adjustment (no \code{covariates}, \code{adjustAbundance = FALSE}) and \code{variance = "cr2"}.}
+adjustment (no \code{covariates}, \code{adjustAbundance = FALSE}) and \code{variance = "cr2"}; or with a survival outcome.}
 
 \item{method}{\code{"cr2"} (the default) or \code{"permutation"}.}
 
@@ -50,6 +50,11 @@ condition is applied), and its p-value is turned into a z with the sign of its (
 has fewer than two of the pair's patients). The correlation of
 the tests' z over the permutations is returned. The permutations come from a fixed seed, so a result always
 gives the same matrix, in R and in Python.
+
+With a survival outcome, each pair's test is the coefficient of the martingale residual (see \code{\link[=spicy]{spicy()}}), and
+\code{x$unitInfluence} holds each patient's CR2 contribution to it; their cross-products, divided by the two standard
+errors, estimate the correlation of the coefficients (\code{method = "cr2"} only). It is the correlation of the tests
+of \code{p_value} (with \code{adjustAbundance = TRUE}, the adjusted tests).
 }
 \examples{
 data("diabetesData")

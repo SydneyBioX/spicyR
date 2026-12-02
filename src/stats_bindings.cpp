@@ -335,7 +335,7 @@ List stats_survival_test(List rows, IntegerVector unit, int n_units, NumericVect
                       _["score_df"] = r.score_df, _["score_p"] = r.score_p, _["log_hr_sd"] = r.log_hr_sd,
                       _["hr_sd"] = r.hr_sd, _["hr_se"] = r.hr_se, _["log_hr_unit"] = r.log_hr_unit,
                       _["tau2"] = r.tau2, _["n_units"] = r.n_units, _["n_deaths"] = r.n_deaths, _["q"] = r.q,
-                      _["omega2"] = r.omega2);
+                      _["omega2"] = r.omega2, _["influence"] = nv(r.influence));
 }
 
 // [[Rcpp::export]]

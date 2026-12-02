@@ -1,3 +1,13 @@
+CHANGES IN VERSION 2.1.2
+--------------------------
+
+    o spicy() with a survival outcome returns $unitInfluence: for every pair and patient, the patient's CR2
+      contribution to the score coefficient (the coefficient of the martingale residual), whose squares sum to
+      score_se^2. A patient with no image row in the pair contributes 0; a pair not tested has a row of NA. The test
+      itself is unchanged.
+    o testCorrelation() takes a survival fit (method = "cr2"): the correlation between the pairs' tests from the
+      cross-products of $unitInfluence.
+
 CHANGES IN VERSION 2.1.1
 --------------------------
 

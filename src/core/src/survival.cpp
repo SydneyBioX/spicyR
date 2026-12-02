@@ -231,6 +231,7 @@ SurvivalResult survival_test(const ImageRows& rows, const std::vector<int>& unit
   if (!sc.ok) { res.reason = sc.reason; return res; }
   if (too_few_df(sc.df)) { res.reason = "too_few_df"; return res; }
   res.ok = true; res.score_coef = sc.estimate; res.score_se = sc.se; res.score_df = sc.df; res.score_p = sc.p;
+  res.influence = sc.influence;
   // the hazard ratio: the shrunken per-unit excess at the average covariates, from the frailty model on (1, X)
   // (without M, so the outcome does not enter its own predictor), in a Cox model with the null model's covariates W
   // (with an image-level covariate, adjusted_design's rows and design, the patient means included: the shrunken

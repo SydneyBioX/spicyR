@@ -171,6 +171,10 @@ With a survival outcome, one row per pair: the score test (\code{score_coefficie
 \code{score_se}, \code{score_df}, \code{p_value}, \code{p_adj}), the hazard ratio (\code{hazard_ratio_sd}, \code{log_hr_sd}, \code{log_hr_se},
 \code{log_hr_per_unit}), \code{tau2}, the informative patients' deaths (\code{n_deaths}) and, with \code{adjustAbundance = TRUE},
 the test without the abundance share (\code{unadjusted_p_value}, \code{unadjusted_hazard_ratio_sd}, \code{unadjusted_p_adj}).
+\verb{$unitInfluence} holds, for every pair (row) and patient (column; every image without \code{subject}), the patient's
+CR2 contribution to the score coefficient: their squares sum to \code{score_se}^2, and the cross-products of two pairs
+estimate the covariance of their coefficients (see \code{\link[=testCorrelation]{testCorrelation()}}). A patient with no outcome, or with no
+image row in a pair, contributes 0; the row of a pair not tested is \code{NA}.
 Every requested pair has a row: \code{not_tested} gives why a pair (or, in \verb{$radiusResults}, a radius) was not tested
 (\code{"one_patient_per_group"}, \code{"no_information"}, \code{"few_effective_units"}, \code{"no_variation"} or \code{"too_few_df"}; for a
 continuous condition also \code{"too_few_units"} or \code{"design_not_full_rank"} (the condition does not vary); for

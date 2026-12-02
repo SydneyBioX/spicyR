@@ -364,6 +364,8 @@ struct SurvivalResult {
   double log_hr_unit = 0;   // per unit of the effect (count: per extra cell per target cell; allocation: per 100% of target cells)
   double tau2 = 0;          // of the hazard ratio's shrinkage model
   int n_units = 0, n_deaths = 0, q = 0;   // informative units and their deaths; columns of the patient design
+  std::vector<double> influence;   // per unit (unit-code order): CR2 contribution to score_coef; sum of squares =
+                                   // score_se^2 (0 for a unit with no row; empty when not tested)
   double omega2 = std::numeric_limits<double>::quiet_NaN();   // B2's image variance when a covariate varies within
                                                               // units and s2 was given (else NaN)
 };

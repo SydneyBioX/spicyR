@@ -29,6 +29,11 @@
 #'   \item{\code{conditionInformation}}{with two conditions, a matrix with one row per pair and one column per
 #'     condition: the condition's information in the pair's test (the sum of the weights of its patients), so that an image's
 #'     weight times it is the image's weight on the scale of the model (see \code{\link{testCorrelation}}).}
+#'   \item{\code{unitInfluence}}{with a survival outcome, a matrix with one row per pair and one column per patient
+#'     (per image without a \code{subject}):
+#'     the CR2 contribution of the patient to the score coefficient of the pair (their squares sum to the square of
+#'     \code{score_se}; 0 for a patient with no outcome or no image row in the pair, \code{NA} for a pair not tested; see
+#'     \code{\link{testCorrelation}}).}
 #'   \item{\code{coefficient}, \code{p.value}, \code{se}, \code{statistic}, \code{df}}{matrices with one row per
 #'     pair, as for the image method: the reference excess and the differences, and their tests.}
 #'   \item{\code{condition}, \code{imageID}, \code{subject}, \code{nCells}, \code{r}, \code{k}}{the condition and

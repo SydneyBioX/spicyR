@@ -229,6 +229,10 @@
 #'   `score_se`, `score_df`, `p_value`, `p_adj`), the hazard ratio (`hazard_ratio_sd`, `log_hr_sd`, `log_hr_se`,
 #'   `log_hr_per_unit`), `tau2`, the informative patients' deaths (`n_deaths`) and, with `adjustAbundance = TRUE`,
 #'   the test without the abundance share (`unadjusted_p_value`, `unadjusted_hazard_ratio_sd`, `unadjusted_p_adj`).
+#'   `$unitInfluence` holds, for every pair (row) and patient (column; every image without `subject`), the patient's
+#'   CR2 contribution to the score coefficient: their squares sum to `score_se`^2, and the cross-products of two pairs
+#'   estimate the covariance of their coefficients (see [testCorrelation()]). A patient with no outcome, or with no
+#'   image row in a pair, contributes 0; the row of a pair not tested is `NA`.
 #'   Every requested pair has a row: `not_tested` gives why a pair (or, in `$radiusResults`, a radius) was not tested
 #'   (`"one_patient_per_group"`, `"no_information"`, `"few_effective_units"`, `"no_variation"` or `"too_few_df"`; for a
 #'   continuous condition also `"too_few_units"` or `"design_not_full_rank"` (the condition does not vary); for
@@ -678,6 +682,7 @@ spicy <- function(cells,
   if (!is.null(tab$parent)) { out$comparisons$parent <- tab$parent; out$isKontextual <- TRUE }
   out$pairwiseAssoc <- .cell_image_excess(res$fits, ctx)[labels]
   out$imageWeights <- .cell_image_weight(res$fits, ctx)[labels]
+  if (survival) out$unitInfluence <- .cell_unit_influence(res$fits, ctx)[labels, , drop = FALSE]
   if (!survival && !isTRUE(ctx$continuous) && length(ctx$levels) == 2L)
     out$conditionInformation <- .cell_condition_information(res$fits, ctx)[labels, , drop = FALSE]
   out$imageIDs <- ctx$image_labels
