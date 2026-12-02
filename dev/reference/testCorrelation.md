@@ -26,7 +26,8 @@ testCorrelation(
   (or
   [`kontextualEngine()`](https://sydneybiox.github.io/spicyR/dev/reference/kontextualEngine.md))
   with two conditions, one radius (or `k`), no adjustment (no
-  `covariates`, `adjustAbundance = FALSE`) and `variance = "cr2"`.
+  `covariates`, `adjustAbundance = FALSE`) and `variance = "cr2"`; or
+  with a survival outcome.
 
 - method:
 
@@ -77,6 +78,15 @@ of its (skewness-corrected) t (0 when a condition has fewer than two of
 the pair's patients). The correlation of the tests' z over the
 permutations is returned. The permutations come from a fixed seed, so a
 result always gives the same matrix, in R and in Python.
+
+With a survival outcome, each pair's test is the coefficient of the
+martingale residual (see
+[`spicy()`](https://sydneybiox.github.io/spicyR/dev/reference/spicy.md)),
+and `x$unitInfluence` holds each patient's CR2 contribution to it; their
+cross-products, divided by the two standard errors, estimate the
+correlation of the coefficients (`method = "cr2"` only). It is the
+correlation of the tests of `p_value` (with `adjustAbundance = TRUE`,
+the adjusted tests).
 
 ## See also
 

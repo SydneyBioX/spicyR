@@ -472,44 +472,44 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#>  [1] survival_3.8-12             SpatialDatasets_1.11.0     
-#>  [3] SpatialExperiment_1.23.0    SingleCellExperiment_1.35.2
-#>  [5] SummarizedExperiment_1.43.0 Biobase_2.73.2             
-#>  [7] GenomicRanges_1.65.4        Seqinfo_1.3.2              
-#>  [9] IRanges_2.47.5              S4Vectors_0.51.10          
-#> [11] MatrixGenerics_1.25.0       matrixStats_1.5.0          
-#> [13] ExperimentHub_3.3.2         AnnotationHub_4.3.3        
-#> [15] BiocFileCache_3.3.3         dbplyr_2.6.0               
-#> [17] BiocGenerics_0.59.13        generics_0.1.4             
-#> [19] spicyR_2.1.1                BiocStyle_2.41.0           
+#>  [1] survival_3.8-12             SpatialDatasets_1.12.0     
+#>  [3] SpatialExperiment_1.24.0    SingleCellExperiment_1.36.0
+#>  [5] SummarizedExperiment_1.44.0 Biobase_2.74.0             
+#>  [7] GenomicRanges_1.66.0        Seqinfo_1.4.0              
+#>  [9] IRanges_2.48.0              S4Vectors_0.52.0           
+#> [11] MatrixGenerics_1.26.0       matrixStats_1.5.0          
+#> [13] ExperimentHub_3.4.0         AnnotationHub_4.4.0        
+#> [15] BiocFileCache_3.4.0         dbplyr_2.6.0               
+#> [17] BiocGenerics_0.60.0         generics_0.1.4             
+#> [19] spicyR_2.1.2                BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] DBI_1.3.0              deldir_2.0-4           httr2_1.3.0           
+#>  [1] DBI_1.4.0              deldir_2.0-4           httr2_1.3.0           
 #>  [4] rlang_1.3.0            magrittr_2.0.5         otel_0.3.0            
-#>  [7] compiler_4.6.2         RSQLite_3.53.3         spatstat.geom_3.8-3   
+#>  [7] compiler_4.6.2         RSQLite_3.54.1         spatstat.geom_3.8-4   
 #> [10] png_0.1-9              systemfonts_1.3.4      vctrs_0.7.3           
 #> [13] pkgconfig_2.0.3        crayon_1.5.3           fastmap_1.2.0         
-#> [16] magick_2.9.1           XVector_0.53.0         labeling_0.4.3        
+#> [16] magick_2.9.1           XVector_0.54.0         labeling_0.4.3        
 #> [19] rmarkdown_2.32         ragg_1.5.2             purrr_1.2.2           
-#> [22] bit_4.6.0              xfun_0.62              cachem_1.1.0          
+#> [22] bit_4.6.0              xfun_0.63              cachem_1.1.0          
 #> [25] jsonlite_2.0.0         goftest_1.2-3          blob_1.3.0            
-#> [28] DelayedArray_0.39.8    spatstat.utils_3.2-6   BiocParallel_1.47.0   
+#> [28] DelayedArray_0.40.0    spatstat.utils_3.2-6   BiocParallel_1.48.0   
 #> [31] parallel_4.6.2         R6_2.6.1               bslib_0.12.0          
-#> [34] RColorBrewer_1.1-3     spatstat.data_3.1-9    spatstat.univar_3.2-0 
+#> [34] RColorBrewer_1.1-3     spatstat.data_3.1-9    spatstat.univar_3.2-1 
 #> [37] jquerylib_0.1.4        Rcpp_1.1.2             bookdown_0.48         
-#> [40] knitr_1.52             tensor_1.5.1           BiocBaseUtils_1.15.1  
+#> [40] knitr_1.52             tensor_1.5.1           BiocBaseUtils_1.16.0  
 #> [43] Matrix_1.7-6           splines_4.6.2          tidyselect_1.2.1      
 #> [46] abind_1.4-8            yaml_2.3.12            spatstat.random_3.5-2 
-#> [49] codetools_0.2-20       spatstat.explore_3.8-3 curl_8.2.0            
+#> [49] codetools_0.2-20       spatstat.explore_3.8-5 curl_8.2.0            
 #> [52] lattice_0.23-1         tibble_3.3.1           withr_3.0.3           
-#> [55] KEGGREST_1.53.6        S7_1.0.0               evaluate_1.0.5        
-#> [58] desc_1.4.3             polyclip_1.10-7        Biostrings_2.81.9     
+#> [55] KEGGREST_1.54.0        S7_1.0.0               evaluate_1.0.5        
+#> [58] desc_1.4.3             polyclip_1.10-7        Biostrings_2.82.0     
 #> [61] pillar_1.11.1          BiocManager_1.30.27    filelock_1.0.3        
 #> [64] BiocVersion_3.24.0     ggplot2_4.0.4          scales_1.4.0          
 #> [67] glue_1.8.1             tools_4.6.2            fs_2.1.0              
-#> [70] grid_4.6.2             AnnotationDbi_1.75.2   nlme_3.1-171          
+#> [70] grid_4.6.2             AnnotationDbi_1.76.1   nlme_3.1-171          
 #> [73] cli_3.6.6              spatstat.sparse_3.2-0  rappdirs_0.3.4        
-#> [76] textshaping_1.1.0      S4Arrays_1.13.3        dplyr_1.2.1           
+#> [76] textshaping_1.1.0      S4Arrays_1.14.0        dplyr_1.2.1           
 #> [79] gtable_0.3.6           sass_0.5.0             digest_0.6.39         
 #> [82] SparseArray_1.13.5     rjson_0.2.23           htmlwidgets_1.6.4     
 #> [85] farver_2.1.2           memoise_2.0.1          htmltools_0.5.9       

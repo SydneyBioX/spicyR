@@ -9,7 +9,7 @@ signifPlot(), spicyBoxPlot() and bind() on it, or take elements with $."><meta n
 
     <a class="navbar-brand me-2" href="../index.html">spicyR</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.1</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,6 +81,13 @@ condition's information (sums to 1 within each condition).</p></dd>
 <dd><p>with two conditions, a matrix with one row per pair and one column per
 condition: the condition's information in the pair's test (the sum of the weights of its patients), so that an image's
 weight times it is the image's weight on the scale of the model (see <code><a href="testCorrelation.html">testCorrelation</a></code>).</p></dd>
+
+<dt><code>unitInfluence</code></dt>
+<dd><p>with a survival outcome, a matrix with one row per pair and one column per patient
+(per image without a <code>subject</code>):
+the CR2 contribution of the patient to the score coefficient of the pair (their squares sum to the square of
+<code>score_se</code>; 0 for a patient with no outcome or no image row in the pair, <code>NA</code> for a pair not tested; see
+<code><a href="testCorrelation.html">testCorrelation</a></code>).</p></dd>
 
 <dt><code>coefficient</code>, <code>p.value</code>, <code>se</code>, <code>statistic</code>, <code>df</code></dt>
 <dd><p>matrices with one row per

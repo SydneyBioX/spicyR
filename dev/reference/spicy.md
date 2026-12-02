@@ -293,20 +293,28 @@ pair: the score test (`score_coefficient`, the coefficient of M, with
 `tau2`, the informative patients' deaths (`n_deaths`) and, with
 `adjustAbundance = TRUE`, the test without the abundance share
 (`unadjusted_p_value`, `unadjusted_hazard_ratio_sd`,
-`unadjusted_p_adj`). Every requested pair has a row: `not_tested` gives
-why a pair (or, in `$radiusResults`, a radius) was not tested
-(`"one_patient_per_group"`, `"no_information"`, `"few_effective_units"`,
-`"no_variation"` or `"too_few_df"`; for a continuous condition also
-`"too_few_units"` or `"design_not_full_rank"` (the condition does not
-vary); for survival also `"no_deaths"`, `"no_survivors"` or
-`"too_few_units"`; `NA` when it was), and its p-value is then `NA` and
-not counted in the BH adjustment. `$effect` records which effect was
-estimated. `$pairwiseAssoc` holds each pair's effect in every image and
-`$imageWeights` each image's share of its condition's information in the
-pair's test; with two conditions, `$conditionInformation` holds that
-information for each pair (one column per condition: the sum of the
-weights of its patients). With adjustment or several radii these three
-are those of the unadjusted test at the radius nearest the median.
+`unadjusted_p_adj`). `$unitInfluence` holds, for every pair (row) and
+patient (column; every image without `subject`), the patient's CR2
+contribution to the score coefficient: their squares sum to
+`score_se`^2, and the cross-products of two pairs estimate the
+covariance of their coefficients (see
+[`testCorrelation()`](https://sydneybiox.github.io/spicyR/dev/reference/testCorrelation.md)).
+A patient with no outcome, or with no image row in a pair, contributes
+0; the row of a pair not tested is `NA`. Every requested pair has a row:
+`not_tested` gives why a pair (or, in `$radiusResults`, a radius) was
+not tested (`"one_patient_per_group"`, `"no_information"`,
+`"few_effective_units"`, `"no_variation"` or `"too_few_df"`; for a
+continuous condition also `"too_few_units"` or `"design_not_full_rank"`
+(the condition does not vary); for survival also `"no_deaths"`,
+`"no_survivors"` or `"too_few_units"`; `NA` when it was), and its
+p-value is then `NA` and not counted in the BH adjustment. `$effect`
+records which effect was estimated. `$pairwiseAssoc` holds each pair's
+effect in every image and `$imageWeights` each image's share of its
+condition's information in the pair's test; with two conditions,
+`$conditionInformation` holds that information for each pair (one column
+per condition: the sum of the weights of its patients). With adjustment
+or several radii these three are those of the unadjusted test at the
+radius nearest the median.
 [`testCorrelation()`](https://sydneybiox.github.io/spicyR/dev/reference/testCorrelation.md)
 uses them to estimate the correlation between the pairs' tests.
 

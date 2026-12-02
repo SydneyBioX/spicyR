@@ -66,6 +66,15 @@ Elements for the cell method (`method = "cell"`, the default):
   the image's weight on the scale of the model (see
   [`testCorrelation`](https://sydneybiox.github.io/spicyR/dev/reference/testCorrelation.md)).
 
+- `unitInfluence`:
+
+  with a survival outcome, a matrix with one row per pair and one column
+  per patient (per image without a `subject`): the CR2 contribution of
+  the patient to the score coefficient of the pair (their squares sum to
+  the square of `score_se`; 0 for a patient with no outcome or no image
+  row in the pair, `NA` for a pair not tested; see
+  [`testCorrelation`](https://sydneybiox.github.io/spicyR/dev/reference/testCorrelation.md)).
+
 - `coefficient`, `p.value`, `se`, `statistic`, `df`:
 
   matrices with one row per pair, as for the image method: the reference

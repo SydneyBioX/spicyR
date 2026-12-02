@@ -11,7 +11,7 @@ pairs' tests from the one fit, for a correction for multiple testing that uses i
 
     <a class="navbar-brand me-2" href="../index.html">spicyR</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.1</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +60,7 @@ pairs' tests from the one fit, for a correction for multiple testing that uses i
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>The output of <code><a href="spicy.html">spicy()</a></code> (or <code><a href="kontextualEngine.html">kontextualEngine()</a></code>) with two conditions, one radius (or <code>k</code>), no
-adjustment (no <code>covariates</code>, <code>adjustAbundance = FALSE</code>) and <code>variance = "cr2"</code>.</p></dd>
+adjustment (no <code>covariates</code>, <code>adjustAbundance = FALSE</code>) and <code>variance = "cr2"</code>; or with a survival outcome.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -99,6 +99,10 @@ condition is applied), and its p-value is turned into a z with the sign of its (
 has fewer than two of the pair's patients). The correlation of
 the tests' z over the permutations is returned. The permutations come from a fixed seed, so a result always
 gives the same matrix, in R and in Python.</p>
+<p>With a survival outcome, each pair's test is the coefficient of the martingale residual (see <code><a href="spicy.html">spicy()</a></code>), and
+<code>x$unitInfluence</code> holds each patient's CR2 contribution to it; their cross-products, divided by the two standard
+errors, estimate the correlation of the coefficients (<code>method = "cr2"</code> only). It is the correlation of the tests
+of <code>p_value</code> (with <code>adjustAbundance = TRUE</code>, the adjusted tests).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -757,7 +757,7 @@ rare cell types, so it is not the default.
 
 ## Reporting results
 
-A methods sentence might read: “We used spicyR (version 2.1.1) to test,
+A methods sentence might read: “We used spicyR (version 2.1.2) to test,
 for every ordered pair of cell types, whether the fraction of `to` cells
 with at least one `from` cell within 25 µm, relative to random labelling
 of the cells in each image, differed between ER+ and ER− patients, with
@@ -954,51 +954,51 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#>  [1] spatialdataR_0.99.47        survival_3.8-12            
-#>  [3] SpatialDatasets_1.11.0      SpatialExperiment_1.23.0   
-#>  [5] SingleCellExperiment_1.35.2 SummarizedExperiment_1.43.0
-#>  [7] Biobase_2.73.2              GenomicRanges_1.65.4       
-#>  [9] Seqinfo_1.3.2               IRanges_2.47.5             
-#> [11] S4Vectors_0.51.10           MatrixGenerics_1.25.0      
-#> [13] matrixStats_1.5.0           ExperimentHub_3.3.2        
-#> [15] AnnotationHub_4.3.3         BiocFileCache_3.3.3        
-#> [17] dbplyr_2.6.0                BiocGenerics_0.59.13       
-#> [19] generics_0.1.4              spicyR_2.1.1               
-#> [21] BiocStyle_2.41.0           
+#>  [1] spatialdataR_1.0.0          survival_3.8-12            
+#>  [3] SpatialDatasets_1.12.0      SpatialExperiment_1.24.0   
+#>  [5] SingleCellExperiment_1.36.0 SummarizedExperiment_1.44.0
+#>  [7] Biobase_2.74.0              GenomicRanges_1.66.0       
+#>  [9] Seqinfo_1.4.0               IRanges_2.48.0             
+#> [11] S4Vectors_0.52.0            MatrixGenerics_1.26.0      
+#> [13] matrixStats_1.5.0           ExperimentHub_3.4.0        
+#> [15] AnnotationHub_4.4.0         BiocFileCache_3.4.0        
+#> [17] dbplyr_2.6.0                BiocGenerics_0.60.0        
+#> [19] generics_0.1.4              spicyR_2.1.2               
+#> [21] BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):
-#>   [1] DBI_1.3.0            RBGL_1.89.0          httr2_1.3.0         
-#>   [4] anndataR_1.3.6       rlang_1.3.0          magrittr_2.0.5      
-#>   [7] Rarr_2.1.70          otel_0.3.0           e1071_1.7-17        
-#>  [10] compiler_4.6.2       RSQLite_3.53.3       paws.storage_0.11.0 
+#>   [1] DBI_1.4.0            RBGL_1.90.0          httr2_1.3.0         
+#>   [4] anndataR_1.4.0       rlang_1.3.0          magrittr_2.0.5      
+#>   [7] Rarr_2.2.0           otel_0.3.0           e1071_1.7-17        
+#>  [10] compiler_4.6.2       RSQLite_3.54.1       paws.storage_0.11.0 
 #>  [13] png_0.1-9            systemfonts_1.3.4    vctrs_0.7.3         
 #>  [16] wk_0.9.5             pkgconfig_2.0.3      crayon_1.5.3        
-#>  [19] fastmap_1.2.0        magick_2.9.1         XVector_0.53.0      
+#>  [19] fastmap_1.2.0        magick_2.9.1         XVector_0.54.0      
 #>  [22] paws.common_0.9.0    labeling_0.4.3       rmarkdown_2.32      
-#>  [25] graph_1.91.0         ragg_1.5.2           purrr_1.2.2         
-#>  [28] bit_4.6.0            xfun_0.62            cachem_1.1.0        
+#>  [25] graph_1.92.0         ragg_1.5.2           purrr_1.2.2         
+#>  [28] bit_4.6.0            xfun_0.63            cachem_1.1.0        
 #>  [31] grumpy_0.2.0         jsonlite_2.0.0       blob_1.3.0          
-#>  [34] DelayedArray_0.39.8  uuid_1.2-2           R6_2.6.1            
+#>  [34] DelayedArray_0.40.0  uuid_1.2-2           R6_2.6.1            
 #>  [37] bslib_0.12.0         RColorBrewer_1.1-3   reticulate_1.47.0   
 #>  [40] jquerylib_0.1.4      Rcpp_1.1.2           bookdown_0.48       
-#>  [43] knitr_1.52           R.utils_2.13.0       BiocBaseUtils_1.15.1
+#>  [43] knitr_1.52           R.utils_2.13.0       BiocBaseUtils_1.16.0
 #>  [46] Matrix_1.7-6         splines_4.6.2        tidyselect_1.2.1    
 #>  [49] duckspatial_1.4.0    abind_1.4-8          yaml_2.3.12         
 #>  [52] curl_8.2.0           lattice_0.23-1       tibble_3.3.1        
-#>  [55] withr_3.0.3          KEGGREST_1.53.6      S7_1.0.0            
+#>  [55] withr_3.0.3          KEGGREST_1.54.0      S7_1.0.0            
 #>  [58] evaluate_1.0.5       sf_1.1-3             desc_1.4.3          
-#>  [61] units_1.0-1          proxy_0.4-29         Biostrings_2.81.9   
+#>  [61] units_1.0-1          proxy_0.4-29         Biostrings_2.82.0   
 #>  [64] pillar_1.11.1        BiocManager_1.30.27  filelock_1.0.3      
 #>  [67] KernSmooth_2.23-27   plotly_4.12.1        BiocVersion_3.24.0  
 #>  [70] ggplot2_4.0.4        scales_1.4.0         class_7.3-24        
 #>  [73] glue_1.8.1           tools_4.6.2          data.table_1.18.6.1 
 #>  [76] fs_2.1.0             grid_4.6.2           tidyr_1.3.2         
-#>  [79] crosstalk_1.2.2      AnnotationDbi_1.75.2 duckdb_2.0.1        
+#>  [79] crosstalk_1.2.2      AnnotationDbi_1.76.1 duckdb_2.0.1        
 #>  [82] cli_3.6.6            rappdirs_0.3.4       textshaping_1.1.0   
-#>  [85] S4Arrays_1.13.3      viridisLite_0.4.3    dplyr_1.2.1         
+#>  [85] S4Arrays_1.14.0      viridisLite_0.4.3    dplyr_1.2.1         
 #>  [88] gtable_0.3.6         R.methodsS3_1.8.2    sass_0.5.0          
 #>  [91] digest_0.6.39        classInt_0.4-11      SparseArray_1.13.5  
-#>  [94] ZarrArray_1.1.8      rjson_0.2.23         htmlwidgets_1.6.4   
+#>  [94] ZarrArray_1.2.1      rjson_0.2.23         htmlwidgets_1.6.4   
 #>  [97] farver_2.1.2         memoise_2.0.1        htmltools_0.5.9     
 #> [100] pkgdown_2.2.1        R.oo_1.27.1          lifecycle_1.0.5     
 #> [103] httr_1.4.9           bit64_4.8.6          MASS_7.3-66

@@ -11,7 +11,7 @@ cells are placed near from cells more than other cells are."><meta name="robots"
 
     <a class="navbar-brand me-2" href="../index.html">spicyR</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.1</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -262,6 +262,10 @@ With a survival outcome, one row per pair: the score test (<code>score_coefficie
 <code>score_se</code>, <code>score_df</code>, <code>p_value</code>, <code>p_adj</code>), the hazard ratio (<code>hazard_ratio_sd</code>, <code>log_hr_sd</code>, <code>log_hr_se</code>,
 <code>log_hr_per_unit</code>), <code>tau2</code>, the informative patients' deaths (<code>n_deaths</code>) and, with <code>adjustAbundance = TRUE</code>,
 the test without the abundance share (<code>unadjusted_p_value</code>, <code>unadjusted_hazard_ratio_sd</code>, <code>unadjusted_p_adj</code>).
+<code>$unitInfluence</code> holds, for every pair (row) and patient (column; every image without <code>subject</code>), the patient's
+CR2 contribution to the score coefficient: their squares sum to <code>score_se</code>^2, and the cross-products of two pairs
+estimate the covariance of their coefficients (see <code><a href="testCorrelation.html">testCorrelation()</a></code>). A patient with no outcome, or with no
+image row in a pair, contributes 0; the row of a pair not tested is <code>NA</code>.
 Every requested pair has a row: <code>not_tested</code> gives why a pair (or, in <code>$radiusResults</code>, a radius) was not tested
 (<code>"one_patient_per_group"</code>, <code>"no_information"</code>, <code>"few_effective_units"</code>, <code>"no_variation"</code> or <code>"too_few_df"</code>; for a
 continuous condition also <code>"too_few_units"</code> or <code>"design_not_full_rank"</code> (the condition does not vary); for
