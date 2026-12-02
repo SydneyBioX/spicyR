@@ -338,6 +338,18 @@ spicy <- function(cells,
   gone <- intersect(names(dots), c("frailty", "labelClustering", "imageHeterogeneity"))
   if (length(gone)) stop("`", gone[1], "` is not an argument of spicy(): the cell method always uses the patient ",
                          "frailty and the image random effect, without label-clustering inflation.", call. = FALSE)
+  # spicyR 1 arguments: the workers are taken from `BPPARAM`/`nCores`; the cell method has no window
+  for (old in intersect(c("BPPARAM", "nCores"), names(dots))) {
+    warning("`", old, "` is deprecated; use `cores` (the number of workers) instead.", call. = FALSE)
+    if (missing(cores) && !is.null(dots[[old]])) cores <- .n_workers(dots[[old]])
+    dots[[old]] <- NULL
+  }
+  win <- intersect(c("window", "window.length"), names(dots))
+  if (length(win)) {
+    warning("`", paste(win, collapse = "`, `"), "` ignored: method = \"cell\" counts the cells within `r` of ",
+            "each cell and uses no window.", call. = FALSE)
+    dots[win] <- NULL
+  }
   if (length(dots)) stop("arguments not used by method = \"cell\": ", paste(names(dots), collapse = ", "),
                          ". They belong to method = \"image\".", call. = FALSE)
   combine <- match.arg(combine); variance <- match.arg(variance); effect <- match.arg(effect)

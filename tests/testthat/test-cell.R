@@ -1008,3 +1008,19 @@ test_that("selfVariance = \"sampled\" does not depend on the order of the rows",
   b <- fit(cells[sample(nrow(cells)), ])
   expect_identical(b$p_value[order(b$from, b$to)], a$p_value[order(a$from, a$to)])
 })
+
+test_that("the cell method warns on spicyR 1's BPPARAM, nCores and window and still stops on other image arguments", {
+  d <- sim_cells(seed = 3, n_pat = 4)
+  ref <- spicy(d, condition = "condition", subject = "patient", r = 30, from = "tumour", to = "T")
+  expect_warning(
+    expect_warning(
+      res <- spicy(d, condition = "condition", subject = "patient", r = 30, from = "tumour", to = "T",
+                   BPPARAM = BiocParallel::SerialParam(), window = "square"),
+      "use `cores`"),
+    "uses no window")
+  expect_equal(res$cellResults$p_value, ref$cellResults$p_value)
+  expect_warning(spicy(d, condition = "condition", subject = "patient", r = 30, from = "tumour", to = "T",
+                       nCores = 1), "use `cores`")
+  expect_error(spicy(d, condition = "condition", subject = "patient", r = 30, from = "tumour", to = "T",
+                     minLambda = 0.05), "They belong to method")
+})

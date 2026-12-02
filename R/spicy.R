@@ -1560,11 +1560,11 @@ bind <- function(results,
                  from = NULL,
                  to = NULL,
                  parent = NULL) {
-  df <- data.frame(
-    imageID = results$imageID,
-    condition = results$condition,
-    row.names = results$imageID
-  )
+  df <- data.frame(imageID = results$imageID, row.names = results$imageID)
+  # a survival fit has the outcome in place of a condition
+  condition <- results$condition
+  if (is.null(condition) && NROW(results$survivalOutcome) == nrow(df)) condition <- results$survivalOutcome
+  if (!is.null(condition)) df$condition <- condition
 
   if (!is.null(results$subject)) {
     df$subject <- results$subject

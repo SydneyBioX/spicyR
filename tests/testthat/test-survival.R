@@ -302,3 +302,13 @@ test_that("unitInfluence for k neighbours, no subject, soft weights, Kontextual 
   old <- adj; old$unitInfluence <- NULL
   expect_error(testCorrelation(old), "2.1.2")
 })
+
+test_that("bind() on a survival fit gives the outcome as the condition, one row per image", {
+  res <- spicy(scells, condition = "os", subject = "patient", r = 30, from = "tumour", to = "T")
+  b <- bind(res)
+  expect_equal(nrow(b), length(unique(scells$imageID)))
+  expect_s3_class(b$condition, "Surv")
+  expect_true("tumour__T" %in% names(b))
+  one <- bind(res, from = "tumour", to = "T")
+  expect_equal(one$effect, b$tumour__T)
+})
