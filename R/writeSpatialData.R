@@ -5,15 +5,13 @@
 ## so writing needs little memory beyond that of the input, however many cells it has.
 ##
 ## The code follows the idiom of spatialdataR's draft writers (writeTable(x, name, path, ...), writeImage(...)), so
-## that it can move there: spatialdataR does not yet write tables in Zarr v3. Numbers and logicals are written with
-## Rarr; strings are written here, in the vlen-utf8 encoding that anndata and Python's zarr use and Rarr does not.
+## that it can move there: spatialdataR does not yet write tables in Zarr v3. Numbers, logicals and strings are 
+## written with Rarr.
 ##
 ## Workarounds, each to remove when its upstream issue is fixed and released:
 ## - The table writer as a whole: anndataR::write_zarr() writes each array as one chunk, which fails at 1e8 cells.
 ##   Proposed in https://github.com/HelenaLC/spatialdataR/issues/115 (chunked writing in anndataR, then
 ##   spatialdataR's writeTable() on top of it).
-## - .zarr_write_strings(), .vlen_utf8(), .vlen_ids(): Rarr's data_type "|O" never records the vlen-utf8 filter
-##   (https://github.com/Huber-group-EMBL/Rarr/issues/261).
 ## - The split of the points into one parquet file per element in .writePoints(): spatialdataR's readPoint() reads
 ##   part.0.parquet only (https://github.com/HelenaLC/spatialdataR/issues/287).
 ## - Not a workaround but a known cost: update_zarr_array() maps every index to its chunk unless the run starts at
@@ -46,11 +44,6 @@
     if (hi <= 255) "uint8" else if (hi <= 65535) "uint16" else "uint32"
 }
 
-## Rarr's name of a Zarr data type.
-.rarr_type <- \(type) switch(type,
-    bool="|b1", int8="|i1", uint8="|u1", int16="<i2", uint16="<u2", int32="<i4", uint32="<u4", float64="<f8",
-    stop("no Rarr data type for ", type))
-
 ## A Zarr v3 group, with attributes.
 .zarr_group <- function(p, attrs=NULL) {
     Rarr::write_zarr_group(dirname(p), basename(p), zarr_version=3L)
@@ -59,19 +52,18 @@
 }
 
 ## A Zarr v3 array of n rows (and `ncol` columns) of type `type`, written a chunk of rows at a time: get(a, b) gives
-## rows a..b as a vector or a matrix, or strings already in the vlen-utf8 encoding. A matrix is cut into chunks of
+## rows a..b as a vector or a matrix. A matrix is cut into chunks of
 ## whole rows, about as many values per chunk as a column has. `encoding`: its anndata encoding-type and -version, or
 ## NULL for none. Each chunk is one update_zarr_array() call, slower than it needs to be until
 ## https://github.com/Huber-group-EMBL/Rarr/issues/260 is fixed.
 .zarr_write_rows <- function(p, n, type, get, ncol=NULL, encoding=c("array", "0.2.0")) {
-    if (type == "string") return(.zarr_write_strings(p, n, get, encoding))
     ch <- .store_write_chunk()
     if (!is.null(ncol)) ch <- min(ch, (2L * ch) %/% max(1L, ncol))
     ch <- max(1L, min(ch, n))
     dir.create(dirname(p), recursive=TRUE, showWarnings=FALSE)
     withCallingHandlers(   # an empty array has a chunk larger than itself, which Rarr warns of
         Rarr::create_empty_zarr_array(p, dim=as.integer(c(n, ncol)), chunk_dim=as.integer(c(ch, ncol)),
-            data_type=.rarr_type(type), order="C", zarr_version=3L),
+            data_type=type, order="C", zarr_version=3L),
         warning=\(w) if (n == 0) invokeRestart("muffleWarning"))
     for (r in .zarr_chunks(n, ch)) {
         v <- get(r[1], r[2])
@@ -85,86 +77,29 @@
     invisible(p)
 }
 
-## A string array of n rows in the vlen-utf8 encoding, a chunk at a time: get(a, b) gives strings a..b, or their
-## encoding already made (.vlen_ids()). A workaround: once Rarr writes data_type "|O" with its vlen-utf8 filter
-## (https://github.com/Huber-group-EMBL/Rarr/issues/261), strings can go through .zarr_write_rows() like the other
-## types, and this, .zarr_write_string(), .vlen_utf8() and .vlen_ids() can go.
-.zarr_write_strings <- function(p, n, get, encoding) {
-    dir.create(p, recursive=TRUE, showWarnings=FALSE)
-    ch <- max(1L, min(.store_write_chunk(), n))
-    writeLines(paste0(
-        '{"zarr_format":3,"node_type":"array","shape":[', sprintf("%.0f", n), '],"data_type":"string",',
-        '"chunk_grid":{"name":"regular","configuration":{"chunk_shape":[', sprintf("%.0f", ch), ']}},',
-        '"chunk_key_encoding":{"name":"default","configuration":{"separator":"/"}},"fill_value":"",',
-        '"codecs":[{"name":"vlen-utf8"},{"name":"zstd","configuration":{"level":0,"checksum":false}}]',
-        if (!is.null(encoding)) paste0(',"attributes":{"encoding-type":"', encoding[1],
-            '","encoding-version":"', encoding[2], '"}'), '}'), file.path(p, "zarr.json"))
-    for (k in seq_along(rows <- .zarr_chunks(n, ch))) {
-        v <- get(rows[[k]][1], rows[[k]][2])
-        m <- rows[[k]][2] - rows[[k]][1] + 1L
-        if (is.raw(v)) {   # already encoded: pad with empty strings to a full chunk
-            bytes <- c(v, raw(4L * (ch - m)))
-            bytes[1:4] <- writeBin(ch, raw(), size=4L, endian="little")
-        } else {
-            if (m < ch) v[(m + 1L):ch] <- ""   # a full chunk: the fill value after the rows
-            bytes <- .vlen_utf8(v)
-        }
-        dir.create(file.path(p, "c"), showWarnings=FALSE)
-        writeBin(memCompress(bytes, "zstd"), file.path(p, "c", k - 1L))
-        rm(v, bytes); .zarr_free()
-    }
-    invisible(p)
-}
-
 ## A string scalar: a zero-dimensional string array (anndata's encoding of a string in uns).
 .zarr_write_string <- function(p, s) {
-    dir.create(p, recursive=TRUE, showWarnings=FALSE)
-    writeLines(paste0('{"zarr_format":3,"node_type":"array","shape":[],"data_type":"string",',
-        '"chunk_grid":{"name":"regular","configuration":{"chunk_shape":[]}},',
-        '"chunk_key_encoding":{"name":"default","configuration":{"separator":"/"}},"fill_value":"",',
-        '"codecs":[{"name":"vlen-utf8"},{"name":"zstd","configuration":{"level":0,"checksum":false}}],',
-        '"attributes":{"encoding-type":"string","encoding-version":"0.2.0"}}'), file.path(p, "zarr.json"))
-    writeBin(memCompress(.vlen_utf8(s), "zstd"), file.path(p, "c"))
+    Rarr::create_empty_zarr_array(
+        p, 
+        dim=integer(0), 
+        chunk_dim=integer(0), 
+        data_type="string", 
+        order="C", 
+        zarr_version=3L
+    )
+    Rarr::write_zarr_attributes(
+        p,
+        list(
+            `encoding-type`="string",
+            `encoding-version`="0.2.0"
+        )
+    )
+    Rarr::update_zarr_array(p, s, list(1L))
     invisible(p)
 }
 
-## Strings in the vlen-utf8 encoding: their number, then each string's length in bytes and its bytes. writeBin()
-## gives the bytes of each string followed by a NUL; each byte moves 3 bytes further on per earlier string (whose
-## 4-byte length replaces its 1-byte NUL), and the NUL before each string's bytes becomes the first of its length.
-.vlen_utf8 <- function(s) {
-    s <- enc2utf8(s)
-    n <- length(s)
-    len <- nchar(s, type="bytes")
-    w <- writeBin(s, raw())
-    out <- raw(4L + 4L * n + length(w) - n)
-    if (n) {
-        k <- seq_len(length(w) - 1L)   # the NUL after the last string has no place
-        out[k + 3L * rep.int(seq_len(n), len + 1L)[k] + 5L] <- w[k]
-        at <- 4L + 4L * seq_len(n) - 3L + c(0L, cumsum(len)[-n])   # where each string's length goes
-        out[rep(at, each=4L) + 0:3] <- writeBin(len, raw(), size=4L, endian="little")
-    }
-    out[1:4] <- writeBin(n, raw(), size=4L, endian="little")
-    out
-}
-
-## The vlen-utf8 encoding of the decimal strings of the integers `i` (>= 0), as .vlen_utf8(as.character(i)) gives
-## it, made from the digits without making the strings (the row index of a table: 0, 1, ...).
-.vlen_ids <- function(i) {
-    n <- length(i)
-    nd <- rep.int(1L, n)
-    for (k in 1:9) nd <- nd + (i >= 10L^k)   # the number of digits
-    at <- 4L + 4L * seq_len(n) - 3L + c(0L, cumsum(nd)[-n])   # where each string's length goes
-    out <- raw(4L + 4L * n + sum(nd))
-    out[1:4] <- writeBin(n, raw(), size=4L, endian="little")
-    if (!n) return(out)
-    out[rep(at, each=4L) + 0:3] <- writeBin(nd, raw(), size=4L, endian="little")
-    last <- at + 3L + nd   # the last digit's byte
-    for (k in 0:9) {
-        if (all(w <- nd > k)) w <- TRUE else if (!any(w)) break
-        out[last[w] - k] <- as.raw(48L + (i[w] %/% as.integer(10^k)) %% 10L)
-    }
-    out
-}
+## The decimal strings of the integers `i` (>= 0): the row index of a table (0, 1, ...).
+.vlen_ids <- function(i) as.character(i)
 
 ## One column of a data frame, as anndata encodes it: a factor as a categorical (codes and categories), a vector with
 ## missing values as a nullable array (values and mask), any other vector as an array.
