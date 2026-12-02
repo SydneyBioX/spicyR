@@ -757,7 +757,7 @@ rare cell types, so it is not the default.
 
 ## Reporting results
 
-A methods sentence might read: “We used spicyR (version 2.1.3) to test,
+A methods sentence might read: “We used spicyR (version 2.1.4) to test,
 for every ordered pair of cell types, whether the fraction of `to` cells
 with at least one `from` cell within 25 µm, relative to random labelling
 of the cells in each image, differed between ER+ and ER− patients, with
@@ -963,7 +963,7 @@ sessionInfo()
 #> [13] matrixStats_1.5.0           ExperimentHub_3.4.0        
 #> [15] AnnotationHub_4.4.0         BiocFileCache_3.4.0        
 #> [17] dbplyr_2.6.0                BiocGenerics_0.60.0        
-#> [19] generics_0.1.4              spicyR_2.1.3               
+#> [19] generics_0.1.4              spicyR_2.1.4               
 #> [21] BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):

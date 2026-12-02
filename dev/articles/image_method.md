@@ -481,7 +481,7 @@ sessionInfo()
 #> [13] ExperimentHub_3.4.0         AnnotationHub_4.4.0        
 #> [15] BiocFileCache_3.4.0         dbplyr_2.6.0               
 #> [17] BiocGenerics_0.60.0         generics_0.1.4             
-#> [19] spicyR_2.1.3                BiocStyle_2.42.0           
+#> [19] spicyR_2.1.4                BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] DBI_1.4.0              deldir_2.0-4           httr2_1.3.0           
