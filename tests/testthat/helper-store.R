@@ -30,6 +30,11 @@ write_cell_store <- function(d, path, table = "table", region_key = "imageID", x
       w_attrs(p, list(ordered = is.ordered(v), `encoding-type` = "categorical", `encoding-version` = "0.2.0"))
       codes <- as.integer(v) - 1L; codes[is.na(codes)] <- -1L
       w_array(codes, file.path(p, "codes")); w_array(levels(v), file.path(p, "categories"))
+    } else if (is.character(v) && anyNA(v)) {
+      # strings with missing values as anndata writes them: values and a mask (a Zarr string array has no NA)
+      w_group(p)
+      w_attrs(p, list(`encoding-type` = "nullable-string-array", `encoding-version` = "0.1.0", `na-value` = "NA"))
+      w_array(ifelse(is.na(v), "", v), file.path(p, "values")); w_array(is.na(v), file.path(p, "mask"))
     } else {
       w_array(v, p)
     }

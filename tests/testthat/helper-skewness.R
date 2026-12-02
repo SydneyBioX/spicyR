@@ -4,7 +4,8 @@
 ## p = 2 pt(-|difference / se|, df) of the same row; the other p columns (p_adj, combined and unadjusted p) keep their
 ## missing values. combined = TRUE (p_value combined over several radii, from corrected t's): p_value only to within
 ## a relative 0.1.
-expect_unchanged_but_skewness <- function(now, ref, label = "", tolerance = 1e-12, combined = FALSE) {
+## (tolerance: relative; 1e-8 allows for the last digits that differ between R versions and BLAS builds)
+expect_unchanged_but_skewness <- function(now, ref, label = "", tolerance = 1e-8, combined = FALSE) {
   pcols <- grep("p_value|p_adj", names(ref), value = TRUE)
   other <- setdiff(names(ref), pcols)
   expect_identical(intersect(names(ref), names(now)), names(ref), label = label)
@@ -14,7 +15,7 @@ expect_unchanged_but_skewness <- function(now, ref, label = "", tolerance = 1e-1
     expect_equal(now$p_value, ref$p_value, tolerance = 0.1, label = paste(label, "p_value"))
   } else if ("p_value" %in% pcols && all(c("excess_difference", "se", "df") %in% names(now))) {
     p_unc <- 2 * stats::pt(-abs(now$excess_difference / now$se), now$df)
-    same <- abs(now$p_value - ref$p_value) <= 1e-10 | abs(p_unc - ref$p_value) <= 1e-10
+    same <- abs(now$p_value - ref$p_value) <= 1e-8 | abs(p_unc - ref$p_value) <= 1e-8
     expect_true(all(same | is.na(ref$p_value)), label = paste(label, "p_value"))
   }
 }

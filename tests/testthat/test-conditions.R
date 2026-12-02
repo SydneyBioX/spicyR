@@ -163,7 +163,7 @@ test_that("two and three conditions: the results of spicyR 1.99.56 are unchanged
   same_except(rr, ref$two_radii, c("p_value", "p_adj"))
   expect_identical(rr$cellResults$maxT_converged, rep(TRUE, nrow(rr$cellResults)))
   expect_equal(rr$cellResults$p_value, ref$two_radii$cellResults$p_value, tolerance = 0.05)
-  expect_identical(run(c3, "condition", subject = "patient", r = 30), ref$three_allocation)
+  expect_equal(run(c3, "condition", subject = "patient", r = 30), ref$three_allocation, tolerance = 1e-8)
   same_except(run(c3, "condition", subject = "patient", r = 30, effect = "count", adjustAbundance = TRUE),
               ref$three_count_adjusted, ab)
 })
