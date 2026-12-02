@@ -5,7 +5,7 @@
 ## so writing needs little memory beyond that of the input, however many cells it has.
 ##
 ## The code follows the idiom of spatialdataR's draft writers (writeTable(x, name, path, ...), writeImage(...)), so
-## that it can move there: spatialdataR does not yet write tables in Zarr v3. Numbers, logicals and strings are 
+## that it can move there: spatialdataR does not yet write tables in Zarr v3. Numbers, logicals and strings are
 ## written with Rarr.
 ##
 ## Workarounds, each to remove when its upstream issue is fixed and released:
@@ -80,11 +80,11 @@
 ## A string scalar: a zero-dimensional string array (anndata's encoding of a string in uns).
 .zarr_write_string <- function(p, s) {
     Rarr::create_empty_zarr_array(
-        p, 
-        dim=integer(0), 
-        chunk_dim=integer(0), 
-        data_type="string", 
-        order="C", 
+        p,
+        dim=integer(0),
+        chunk_dim=integer(0),
+        data_type="string",
+        order="C",
         zarr_version=3L
     )
     Rarr::write_zarr_attributes(
@@ -97,9 +97,6 @@
     Rarr::update_zarr_array(p, s, list(1L))
     invisible(p)
 }
-
-## The decimal strings of the integers `i` (>= 0): the row index of a table (0, 1, ...).
-.vlen_ids <- function(i) as.character(i)
 
 ## One column of a data frame, as anndata encodes it: a factor as a categorical (codes and categories), a vector with
 ## missing values as a nullable array (values and mask), any other vector as an array.
@@ -226,7 +223,7 @@
 
     # obs: the row index is the column names of an object, the row names of a data.frame of images, else 0, 1, ...
     ids <- if (sce) colnames(x) else if (is.null(region_key)) rownames(obs)
-    index <- if (is.null(ids)) \(a, b) .vlen_ids((a:b) - 1L) else \(a, b) ids[a:b]
+    index <- if (is.null(ids)) \(a, b) as.character((a:b) - 1L) else \(a, b) ids[a:b]
     extra <- list()
     if (!is.null(region_key)) extra <- list(structure(\(a, b) (a:b) - 1L, name=instance_key,
         type=.zarr_int_type(0, max(n - 1, 256))))   # 16 bits at least: spatialdata refuses an 8-bit instance key
