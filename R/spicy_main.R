@@ -131,9 +131,9 @@ spicy <- function(cells,
   types <- unique(as.character(cells$cellType))
   bad <- setdiff(c(from, to), types)
   if (length(bad)) stop("cell type not found: ", paste(bad, collapse = ", "), call. = FALSE)
-  # the user's from -> to: extra `to` cells within r of each `from` cell (the spatial-statistics convention).
-  # The core works in (counted, centre) order, so the internal pairs are reversed; .cell_results swaps back.
-  pairs <- lapply(enumerate_pairs(from, to, types, "binomial"), rev)
+  # from -> to: extra `from` cells within r of each `to` cell, beyond the `to` cells being a random subset of the
+  # cells that are not `from` cells. This is the core's own (counted, centre) order, so pairs pass through as given.
+  pairs <- enumerate_pairs(from, to, types, "binomial")
   if (survival) {
     sv <- cells[[condition]]; cells$.time <- sv[, 1]; cells$.event <- sv[, 2]; cells[[condition]] <- NULL
   }
@@ -248,15 +248,8 @@ spicy <- function(cells,
 }
 
 ## Assemble a SpicyResults object that topPairs(), signifPlot(), spicyBoxPlot() and bind() understand.
-.cell_swap <- function(d) {
-  if (is.null(d)) return(d)
-  f <- d$from; d$from <- d$to; d$to <- f
-  rownames(d) <- if (!is.null(d$level)) paste(d$from, d$to, d$level, sep = "__") else if (anyDuplicated(paste(d$from, d$to))) NULL else paste(d$from, d$to, sep = "__")
-  d
-}
-
 .cell_results <- function(res, ctx, pheno, condition, subject, survival, radii, k) {
-  tab <- .cell_swap(res$table); res$radius_table <- .cell_swap(res$radius_table)
+  tab <- res$table
   num <- vapply(tab, is.double, TRUE); tab[num] <- lapply(tab[num], function(z) { z[is.nan(z)] <- NA_real_; z })
   if (is.null(tab)) stop("no pair could be tested (each condition needs at least two patients with both cell types).",
                          call. = FALSE)
@@ -291,12 +284,8 @@ spicy <- function(cells,
   labels <- paste(tab$from, tab$to, sep = "__")
   if (!is.null(res$radius_table)) out$radiusResults <- res$radius_table
   out$comparisons <- data.frame(from = tab$from, to = tab$to, labels = labels)
-  pa <- .cell_image_excess(res$fits, ctx)
-  names(pa) <- vapply(strsplit(names(pa), "__", fixed = TRUE), function(z) paste(z[2], z[1], sep = "__"), "")
-  out$pairwiseAssoc <- pa[labels]
-  w <- .cell_image_weight(res$fits, ctx)
-  names(w) <- vapply(strsplit(names(w), "__", fixed = TRUE), function(z) paste(z[2], z[1], sep = "__"), "")
-  out$imageWeights <- w[labels]
+  out$pairwiseAssoc <- .cell_image_excess(res$fits, ctx)[labels]
+  out$imageWeights <- .cell_image_weight(res$fits, ctx)[labels]
   out$imageIDs <- ctx$image_labels
   out$imageID <- ctx$image_labels
   if (!is.null(subject)) out$subject <- as.character(pheno[[subject]])
