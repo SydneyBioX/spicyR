@@ -199,6 +199,13 @@ NumericMatrix stats_label_clustering(SEXP ptr, IntegerVector from, IntegerVector
 }
 
 // [[Rcpp::export]]
+NumericVector stats_joint_reml(List rows, IntegerVector unit, IntegerVector group) {
+  double w = 0, t = 0;
+  joint_reml(rows_from(rows), ivec(unit), ivec(group), &w, &t);
+  return NumericVector::create(_["tau2_image"] = w, _["tau2"] = t);
+}
+
+// [[Rcpp::export]]
 List stats_excess_test(List rows, IntegerVector unit, IntegerVector group, int n_units, bool frailty,
                        std::string variance, bool pooled_dispersion = false) {
   ExcessResult r = excess_test(rows_from(rows), ivec(unit), ivec(group), n_units, frailty,

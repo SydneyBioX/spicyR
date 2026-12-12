@@ -843,6 +843,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// stats_joint_reml
+NumericVector stats_joint_reml(List rows, IntegerVector unit, IntegerVector group);
+RcppExport SEXP _spicyR_stats_joint_reml(SEXP rowsSEXP, SEXP unitSEXP, SEXP groupSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type rows(rowsSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type group(groupSEXP);
+    rcpp_result_gen = Rcpp::wrap(stats_joint_reml(rows, unit, group));
+    return rcpp_result_gen;
+END_RCPP
+}
 // stats_excess_test
 List stats_excess_test(List rows, IntegerVector unit, IntegerVector group, int n_units, bool frailty, std::string variance, bool pooled_dispersion);
 RcppExport SEXP _spicyR_stats_excess_test(SEXP rowsSEXP, SEXP unitSEXP, SEXP groupSEXP, SEXP n_unitsSEXP, SEXP frailtySEXP, SEXP varianceSEXP, SEXP pooled_dispersionSEXP) {
@@ -1105,6 +1118,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_spicyR_stats_test_rules", (DL_FUNC) &_spicyR_stats_test_rules, 1},
     {"_spicyR_stats_kontextual_clustering", (DL_FUNC) &_spicyR_stats_kontextual_clustering, 6},
     {"_spicyR_stats_label_clustering", (DL_FUNC) &_spicyR_stats_label_clustering, 7},
+    {"_spicyR_stats_joint_reml", (DL_FUNC) &_spicyR_stats_joint_reml, 3},
     {"_spicyR_stats_excess_test", (DL_FUNC) &_spicyR_stats_excess_test, 7},
     {"_spicyR_stats_design_test", (DL_FUNC) &_spicyR_stats_design_test, 6},
     {"_spicyR_stats_design_tests", (DL_FUNC) &_spicyR_stats_design_tests, 8},

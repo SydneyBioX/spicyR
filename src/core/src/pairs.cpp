@@ -189,13 +189,23 @@ PairTests pair_tests(const PairTestInput& in) {
         for (std::size_t i = 0; i < N; ++i) s += r.O[i] - r.E[i];
         res.side[o] = static_cast<double>(s) < 0 ? -1 : 1;
       }
-      if (in.image_heterogeneity && N > 0) {
+      double tau2_joint = -1;
+      if (in.image_heterogeneity && N > 0 && in.frailty && vc_mode() == VC::JOINT_REML) {
+        double tau2_image = 0;
+        joint_reml(r, unit, group, &tau2_image, &tau2_joint);
+        for (std::size_t i = 0; i < N; ++i) {
+          const double y = (r.O[i] - r.E[i]) / r.n[i], s2 = r.v[i] / (r.n[i] * r.n[i]);
+          r.O[i] = y; r.E[i] = 0; r.n[i] = 1; r.v[i] = s2 + tau2_image;
+        }
+        res.tau2_image[o] = tau2_image;
+      } else if (in.image_heterogeneity && N > 0) {
         double tau2_image = 0;
         r = image_heterogeneity_rows(r, unit, &tau2_image);
         res.tau2_image[o] = tau2_image;
       }
       res.n_rows[o] = static_cast<int>(N);
-      ExcessResult u = excess_test(r, unit, group, in.n_units, in.frailty, in.variance, rules.pooled_dispersion);
+      ExcessResult u = excess_test(r, unit, group, in.n_units, in.frailty, in.variance, rules.pooled_dispersion,
+                                   tau2_joint);
       if (k == in.keep_radius) { res.rows[pr] = r; res.image_weight[pr] = u.image_weight; }
       if (!u.ok) { res.not_tested[o] = u.reason.empty() ? "not_tested" : u.reason; continue; }
       res.ok[o] = 1;

@@ -221,6 +221,10 @@ stats_label_clustering <- function(ptr, from, to, counts, knn, h, allocation = F
     .Call(`_spicyR_stats_label_clustering`, ptr, from, to, counts, knn, h, allocation)
 }
 
+stats_joint_reml <- function(rows, unit, group) {
+    .Call(`_spicyR_stats_joint_reml`, rows, unit, group)
+}
+
 stats_excess_test <- function(rows, unit, group, n_units, frailty, variance, pooled_dispersion = FALSE) {
     .Call(`_spicyR_stats_excess_test`, rows, unit, group, n_units, frailty, variance, pooled_dispersion)
 }

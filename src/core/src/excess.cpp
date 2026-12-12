@@ -4,6 +4,8 @@
 // checks to 1e-9.
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <string>
 #include <functional>
 #include <limits>
 #include <stdexcept>
@@ -379,34 +381,117 @@ std::vector<double> kontextual_clustering_factor(const Dataset& data, const std:
   return out;
 }
 
+VC vc_mode() {
+  const char* e = std::getenv("SPICYR_VC");
+  const std::string m = e ? e : "dl_pm";
+  if (m == "dl_pm") return VC::DL_PM;
+  if (m == "dl_dl") return VC::DL_DL;
+  if (m == "pm_pm") return VC::PM_PM;
+  if (m == "reml_reml") return VC::REML_REML;
+  if (m == "joint_reml") return VC::JOINT_REML;
+  throw std::invalid_argument("SPICYR_VC must be dl_pm, dl_dl, pm_pm, reml_reml or joint_reml");
+}
+
+namespace {
+
+// argmax of f over [0, hi]: 0 and a log grid from hi 1e-8 to hi, then golden section between the best point's
+// neighbours
+double maximize_1d(const std::function<double(double)>& f, double hi) {
+  const int G = 41;
+  std::vector<double> x(G + 1), fx(G + 1);
+  x[0] = 0;
+  for (int i = 1; i <= G; ++i) x[i] = hi * std::pow(10.0, -8.0 + 8.0 * (i - 1) / (G - 1));
+  int best = 0;
+  for (int i = 0; i <= G; ++i) { fx[i] = f(x[i]); if (fx[i] > fx[best]) best = i; }
+  double a = x[std::max(best - 1, 0)], b = x[std::min(best + 1, G)];
+  const double g = (std::sqrt(5.0) - 1) / 2;
+  double c = b - g * (b - a), d = a + g * (b - a), fc = f(c), fd = f(d);
+  for (int it = 0; it < 80; ++it) {
+    if (fc > fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = f(c); }
+    else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = f(d); }
+  }
+  const double m = (a + b) / 2, fm = f(m);
+  return fm > fx[best] ? m : x[best];
+}
+
+enum class Est { DL, PM, REML };
+
+// tau2_image from the spread of the image effects within units (units with one row do not contribute; 0 when no unit
+// has two rows): the units' means are fixed effects
+double within_tau2(const std::vector<double>& y, const std::vector<double>& s2, const std::vector<int>& unit, Est est) {
+  const std::size_t N = y.size();
+  int n_units = 0;
+  for (int u : unit) n_units = std::max(n_units, u + 1);
+  std::vector<int> k(n_units, 0);
+  for (int u : unit) ++k[u];
+  double df = 0;
+  for (int u = 0; u < n_units; ++u) if (k[u] > 1) df += k[u] - 1;
+  if (df <= 0) return 0;
+  // Q(t) = sum_u sum_j (y - ybar_u(t))^2 / (s2 + t), ybar_u(t) weighted by 1 / (s2 + t)
+  std::vector<double> sw(n_units), swy(n_units);
+  auto sums = [&](double t) {
+    std::fill(sw.begin(), sw.end(), 0.0); std::fill(swy.begin(), swy.end(), 0.0);
+    for (std::size_t i = 0; i < N; ++i) if (k[unit[i]] > 1) { const double w = 1 / (s2[i] + t); sw[unit[i]] += w; swy[unit[i]] += w * y[i]; }
+  };
+  auto Q = [&](double t) {
+    sums(t);
+    double q = 0;
+    for (std::size_t i = 0; i < N; ++i) if (k[unit[i]] > 1) { const double d = y[i] - swy[unit[i]] / sw[unit[i]]; q += d * d / (s2[i] + t); }
+    return q;
+  };
+  if (est == Est::DL) {
+    sums(0);
+    double C = 0;
+    std::vector<double> w2(n_units, 0);
+    for (std::size_t i = 0; i < N; ++i) if (k[unit[i]] > 1) w2[unit[i]] += 1 / (s2[i] * s2[i]);
+    for (int u = 0; u < n_units; ++u) if (k[u] > 1) C += sw[u] - w2[u] / sw[u];
+    const double q = Q(0);
+    return C > 0 ? std::max(0.0, (q - df) / C) : 0.0;
+  }
+  if (est == Est::PM) {
+    if (Q(0) <= df) return 0;
+    double up = 1e-4;
+    while (Q(up) > df && up < 1e6) up *= 4;
+    return brent([&](double t) { return Q(t) - df; }, 0, up, 1e-12);
+  }
+  // REML with the unit means as fixed effects
+  double var = 0;
+  {
+    std::vector<double> c(n_units, 0), m(n_units, 0);
+    for (std::size_t i = 0; i < N; ++i) if (k[unit[i]] > 1) { c[unit[i]] += 1; m[unit[i]] += y[i]; }
+    for (std::size_t i = 0; i < N; ++i) if (k[unit[i]] > 1) { const double d = y[i] - m[unit[i]] / c[unit[i]]; var += d * d; }
+    var /= df;
+  }
+  auto ll = [&](double t) {
+    double l = Q(t);  // calls sums(t)
+    for (std::size_t i = 0; i < N; ++i) if (k[unit[i]] > 1) l += std::log(s2[i] + t);
+    for (int u = 0; u < n_units; ++u) if (k[u] > 1) l += std::log(sw[u]);
+    return -l / 2;
+  };
+  return maximize_1d(ll, 100 * var + 1e-12);
+}
+
+ImageRows rows_with_image_variance(const ImageRows& rows, const std::vector<double>& y, const std::vector<double>& s2,
+                                   double tau2_image) {
+  const std::size_t N = y.size();
+  ImageRows out;
+  out.image = rows.image; out.O = y; out.E.assign(N, 0.0); out.n.assign(N, 1.0); out.v.resize(N);
+  for (std::size_t i = 0; i < N; ++i) out.v[i] = s2[i] + tau2_image;
+  return out;
+}
+
+}  // namespace
+
 ImageRows image_heterogeneity_rows(const ImageRows& rows, const std::vector<int>& unit, double* tau2_image) {
   const std::size_t N = rows.O.size();
   if (unit.size() != N) throw std::invalid_argument("image_heterogeneity_rows: one unit per row");
   std::vector<double> y(N), s2(N);
   for (std::size_t i = 0; i < N; ++i) { y[i] = (rows.O[i] - rows.E[i]) / rows.n[i]; s2[i] = rows.v[i] / (rows.n[i] * rows.n[i]); }
-  // DerSimonian-Laird within units: Q = sum_u sum_j w (y - ybar_u)^2 on sum_u (k_u - 1) df,
-  // C = sum_u (sum w - sum w^2 / sum w)
-  int n_units = 0;
-  for (int u : unit) n_units = std::max(n_units, u + 1);
-  std::vector<double> sw(n_units, 0), swy(n_units, 0), sw2(n_units, 0);
-  std::vector<int> k(n_units, 0);
-  for (std::size_t i = 0; i < N; ++i) {
-    const double w = 1 / s2[i]; const int u = unit[i];
-    sw[u] += w; swy[u] += w * y[i]; sw2[u] += w * w; ++k[u];
-  }
-  double Q = 0, df = 0, C = 0;
-  for (std::size_t i = 0; i < N; ++i) {
-    const int u = unit[i];
-    if (k[u] > 1) { const double d = y[i] - swy[u] / sw[u]; Q += d * d / s2[i]; }
-  }
-  for (int u = 0; u < n_units; ++u)
-    if (k[u] > 1) { df += k[u] - 1; C += sw[u] - sw2[u] / sw[u]; }
-  const double tau2 = (df > 0 && C > 0) ? std::max(0.0, (Q - df) / C) : 0.0;
+  const VC m = vc_mode();
+  const Est est = (m == VC::DL_PM || m == VC::DL_DL) ? Est::DL : m == VC::PM_PM ? Est::PM : Est::REML;
+  const double tau2 = within_tau2(y, s2, unit, est);
   if (tau2_image) *tau2_image = tau2;
-  ImageRows out;
-  out.image = rows.image; out.O = y; out.E.assign(N, 0.0); out.n.assign(N, 1.0); out.v.resize(N);
-  for (std::size_t i = 0; i < N; ++i) out.v[i] = s2[i] + tau2;
-  return out;
+  return rows_with_image_variance(rows, y, s2, tau2);
 }
 
 std::vector<int> informative_units(const ImageRows& rows, const std::vector<int>& unit, const std::vector<int>& group,
@@ -461,19 +546,119 @@ double excess_tau2(const ImageRows& rows, const std::vector<int>& unit, const st
   int m = distinct(g0, unit) + distinct(g1, unit);
   double df = m - 2;
   auto X = [&](double tau2) { return pearson_group(fit_group(rows, g0, unit, tau2)) + pearson_group(fit_group(rows, g1, unit, tau2)); };
-  if (df < 1 || X(0) <= df) return 0;
+  if (df < 1) return 0;
+  const VC mode = vc_mode();
+  if (mode == VC::DL_DL) {
+    GroupFit f0 = fit_group(rows, g0, unit, 0), f1 = fit_group(rows, g1, unit, 0);
+    double C = 0;
+    for (const GroupFit* f : {&f0, &f1}) {
+      double sJ = 0, sJ2 = 0;
+      for (double J : f->J) { sJ += J; sJ2 += J * J; }
+      C += sJ - sJ2 / sJ;
+    }
+    return C > 0 ? std::max(0.0, (X(0) - df) / C) : 0.0;
+  }
+  if (mode == VC::REML_REML || mode == VC::JOINT_REML) {
+    // restricted log-likelihood of the unit summaries s / J (variance 1 / J + tau2) with one mean per group
+    GroupFit f0 = fit_group(rows, g0, unit, 0), f1 = fit_group(rows, g1, unit, 0);
+    double var = 0;
+    for (const GroupFit* f : {&f0, &f1}) {
+      double mu = 0; for (std::size_t u = 0; u < f->units.size(); ++u) mu += f->s[u] / f->J[u];
+      mu /= f->units.size();
+      for (std::size_t u = 0; u < f->units.size(); ++u) { const double d = f->s[u] / f->J[u] - mu; var += d * d; }
+    }
+    var /= df;
+    auto ll = [&](double t) {
+      double l = 0;
+      for (const std::vector<int>* g : {&g0, &g1}) {
+        GroupFit f = fit_group(rows, *g, unit, t);
+        l += pearson_group(f) + std::log(f.B);
+        for (double J : f.J) l += std::log(1 / J + t);
+      }
+      return -l / 2;
+    };
+    return maximize_1d(ll, 100 * var + 1e-12);
+  }
+  if (X(0) <= df) return 0;
   double up = 1e-4;
   while (X(up) > df && up < 1e6) up *= 4;
   return brent([&](double t) { return X(t) - df; }, 0, up, 1e-12);
 }
 
+void joint_reml(const ImageRows& rows, const std::vector<int>& unit, const std::vector<int>& group,
+                double* tau2_image, double* tau2) {
+  std::vector<int> idx;
+  for (std::size_t i = 0; i < group.size(); ++i) if (group[i] >= 0) idx.push_back(static_cast<int>(i));
+  int n_units = 0;
+  for (int u : unit) n_units = std::max(n_units, u + 1);
+  std::vector<int> k(n_units, 0), ug(n_units, -1);
+  for (int i : idx) { ++k[unit[i]]; ug[unit[i]] = group[i]; }
+  std::vector<int> units;
+  for (int u = 0; u < n_units; ++u) if (k[u] > 0) units.push_back(u);
+  const std::size_t N = idx.size(), m = units.size();
+  std::vector<double> y(N), s2(N);
+  for (std::size_t j = 0; j < N; ++j) {
+    const int i = idx[j];
+    y[j] = (rows.O[i] - rows.E[i]) / rows.n[i]; s2[j] = rows.v[i] / (rows.n[i] * rows.n[i]);
+  }
+  bool several = false;
+  for (int u : units) if (k[u] > 1) several = true;
+  // per-unit sums at tau2_image w: J = sum 1 / v, s = sum y / v, S = sum y^2 / v, L = sum log v
+  std::vector<double> J(n_units), S1(n_units), S2(n_units), L(n_units);
+  auto unit_sums = [&](double w) {
+    for (int u : units) { J[u] = 0; S1[u] = 0; S2[u] = 0; L[u] = 0; }
+    for (std::size_t j = 0; j < N; ++j) {
+      const int u = unit[idx[j]]; const double v = s2[j] + w;
+      J[u] += 1 / v; S1[u] += y[j] / v; S2[u] += y[j] * y[j] / v; L[u] += std::log(v);
+    }
+  };
+  auto ll_tau = [&](double t) {
+    double B[2] = {0, 0}, A[2] = {0, 0};
+    for (int u : units) { const double a = 1 / (1 + t * J[u]); B[ug[u]] += a * J[u]; A[ug[u]] += a * S1[u]; }
+    if (B[0] <= 0 || B[1] <= 0) return -std::numeric_limits<double>::infinity();
+    const double beta[2] = {A[0] / B[0], A[1] / B[1]};
+    double l = std::log(B[0]) + std::log(B[1]);
+    for (int u : units) {
+      const double b = beta[ug[u]], a = 1 / (1 + t * J[u]), r = S1[u] - b * J[u];
+      l += L[u] + std::log(1 + t * J[u]) + S2[u] - 2 * b * S1[u] + b * b * J[u] - t * a * r * r;
+    }
+    return -l / 2;
+  };
+  // scales for the search: the spread of the unit means about their group means, and within units
+  double var_b = 0, var_w = 0, df_w = 0;
+  {
+    std::vector<double> c(n_units, 0), mu(n_units, 0);
+    for (std::size_t j = 0; j < N; ++j) { c[unit[idx[j]]] += 1; mu[unit[idx[j]]] += y[j]; }
+    for (std::size_t j = 0; j < N; ++j) {
+      const int u = unit[idx[j]];
+      if (k[u] > 1) { const double d = y[j] - mu[u] / c[u]; var_w += d * d; }
+    }
+    for (int u : units) if (k[u] > 1) df_w += k[u] - 1;
+    double gm[2] = {0, 0}, gc[2] = {0, 0};
+    for (int u : units) { gm[ug[u]] += mu[u] / c[u]; gc[ug[u]] += 1; }
+    for (int u : units) { const double d = mu[u] / c[u] - gm[ug[u]] / gc[ug[u]]; var_b += d * d; }
+    var_b /= std::max(1.0, static_cast<double>(m) - 2);
+    var_w = df_w > 0 ? var_w / df_w : 0;
+  }
+  const double hi_t = 100 * var_b + 1e-12;
+  if (!several) {
+    unit_sums(0);
+    *tau2_image = 0; *tau2 = maximize_1d(ll_tau, hi_t);
+    return;
+  }
+  auto profile = [&](double w) { unit_sums(w); return ll_tau(maximize_1d(ll_tau, hi_t)); };
+  const double w = maximize_1d(profile, 100 * var_w + 1e-12);
+  unit_sums(w);
+  *tau2_image = w; *tau2 = maximize_1d(ll_tau, hi_t);
+}
+
 ExcessResult excess_test(const ImageRows& rows, const std::vector<int>& unit, const std::vector<int>& group,
-                         int n_units, bool frailty, Variance variance, bool pooled_dispersion) {
+                         int n_units, bool frailty, Variance variance, bool pooled_dispersion, double tau2_fixed) {
   ExcessResult res;
   std::vector<int> g0, g1; split_groups(group, g0, g1);
   int m0 = distinct(g0, unit), m1 = distinct(g1, unit);
   if (m0 < 2 || m1 < 2) { res.reason = "one_patient_per_group"; return res; }
-  double tau2 = frailty ? excess_tau2(rows, unit, group, n_units) : 0;
+  double tau2 = !frailty ? 0 : tau2_fixed >= 0 ? tau2_fixed : excess_tau2(rows, unit, group, n_units);
   GroupFit f0 = fit_group(rows, g0, unit, tau2), f1 = fit_group(rows, g1, unit, tau2);
   GroupCR2 c0 = cr2_group(f0), c1 = cr2_group(f1);
   double v = c0.V + c1.V, df = (c0.EV + c1.EV) * (c0.EV + c1.EV) / (c0.trsq + c1.trsq);

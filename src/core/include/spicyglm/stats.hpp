@@ -176,7 +176,17 @@ struct ExcessResult {
 // (R's NA_integer_, Python's -1): those rows are left out (influence and image weight 0). pooled_dispersion: the
 // variance of the difference pools the dispersion of the two groups (TestRules); the influences stay those of CR2.
 ExcessResult excess_test(const ImageRows& rows, const std::vector<int>& unit, const std::vector<int>& group,
-                         int n_units, bool frailty, Variance variance, bool pooled_dispersion = false);
+                         int n_units, bool frailty, Variance variance, bool pooled_dispersion = false,
+                         double tau2_fixed = -1);
+
+// Variance-component estimators (vc-estimators branch, for comparison only): SPICYR_VC = dl_pm (default: images
+// within patients by DerSimonian-Laird, patients by Paule-Mandel), dl_dl, pm_pm, reml_reml (each level by REML, in
+// turn) or joint_reml (both levels together by REML).
+enum class VC { DL_PM, DL_DL, PM_PM, REML_REML, JOINT_REML };
+VC vc_mode();
+// Joint REML of (tau2_image, tau2) from the raw image rows (y = (O - E) / n, s2 = v / n^2).
+void joint_reml(const ImageRows& rows, const std::vector<int>& unit, const std::vector<int>& group,
+                double* tau2_image, double* tau2);
 
 // Paule-Mandel tau^2 of the two-group model (exposed for the tests).
 double excess_tau2(const ImageRows& rows, const std::vector<int>& unit, const std::vector<int>& group,
