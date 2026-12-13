@@ -1,3 +1,10 @@
+CHANGES IN VERSION 2.0.3
+--------------------------
+
+    o Tests only: results saved by spicyR 1.99.56 are compared to a relative 1e-8, not 1e-12 or exactly, so that
+      the last digits that differ between platforms and BLAS builds do not fail the check (as on macOS). No change
+      to any result.
+
 CHANGES IN VERSION 2.0.2
 --------------------------
 
