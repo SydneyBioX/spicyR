@@ -385,6 +385,7 @@ spicy <- function(cells,
                                if (!is.null(subject) && !subject %in% info_cols) subject, setdiff(covariates, info_cols), imageID, cellType, .store_coord_spec(st, spatialCoords),
                                ref = ref)
   } else {
+    .check_reserved_names(need, imageID, cellType)
     # the cells stay in input order (no sorted copy); .cell_context() takes the types in the sorted order
     cells <- .format_data(cells, imageID, cellType, spatialCoords, FALSE, ids = FALSE, sort = FALSE)
     info_cols <- intersect(setdiff(need, names(cells)), names(imageInfo))

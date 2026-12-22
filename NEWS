@@ -6,6 +6,9 @@ CHANGES IN VERSION 2.1.5
       survival outcomes, at one radius. No test changes, and fits of two conditions without adjustment are as before.
     o testCorrelation() takes these fits (method = "cr2").
     o The error for a subject whose samples have different conditions says what to do instead.
+    o spicy() (cell method) and kontextualEngine() stop when a condition, subject or covariate column is called `x` or
+      `y` (or `imageID` or `cellType` when those are other columns). The cells' coordinates, image or cell type
+      silently took its place before, so a covariate called `x` was not adjusted for.
 
 CHANGES IN VERSION 2.1.4
 --------------------------

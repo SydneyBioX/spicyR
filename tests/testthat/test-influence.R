@@ -136,3 +136,18 @@ test_that("a subject with samples of two conditions is refused, with what to do"
   d$visitDay <- as.numeric(d$visit == "post") * 7 + d$age
   expect_error(run(d, "visitDay"), "single value of 'visitDay'.*not independent")
 })
+
+test_that("a covariate, condition or subject with the name of a coordinate, image or cell type column is refused", {
+  d <- icells; d$px <- d$x; d$py <- d$y; d$x <- d$age; d$img <- d$imageID; d$imageID <- d$age
+  go <- function(...) suppressMessages(spicy(d, subject = "patient", r = 30, from = "tumour", to = "T", imageID = "img",
+                                             spatialCoords = c("px", "py"), ...))
+  expect_error(go(condition = "condition", covariates = "x"), "column name `x`.*rename")
+  expect_error(go(condition = "x"), "column name `x`.*rename")
+  expect_error(go(condition = "condition", covariates = "imageID"), "column name `imageID`.*rename")
+  pdf <- data.frame(from = "T", to = "tumour"); pdf$parent <- list(c("tumour", "B"))
+  expect_error(kontextualEngine(d, pdf, condition = "condition", subject = "patient", r = 30, covariates = "x",
+                                imageID = "img", spatialCoords = c("px", "py")), "column name `x`.*rename")
+  # the default image column can be the subject
+  expect_s4_class(suppressMessages(spicy(icells, "condition", subject = "imageID", r = 30, from = "tumour", to = "T")),
+                  "SpicyResults")
+})
