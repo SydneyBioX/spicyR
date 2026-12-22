@@ -483,9 +483,16 @@ classifier, instead of through a single cell type.
 
 ## References
 
+Dohadwalla S, Rao S, Ameen F, Willie E, Ormerod JT, Patrick E (2026).
+spicyR enables robust, well-powered co-localisation tests in large
+spatial omics cohorts. bioRxiv.
+[doi:10.64898/2026.11.17.767438](https://doi.org/10.64898/2026.11.17.767438)
+(the default test)
+
 Canete NP et al. (2022). spicyR: spatial analysis of in situ cytometry
 data in R. Bioinformatics 38(11), 3099-3105.
 [doi:10.1093/bioinformatics/btac268](https://doi.org/10.1093/bioinformatics/btac268)
+(`method = "image"`)
 
 Bell RM, McCaffrey DF (2002). Bias reduction in standard errors for
 linear regression with multi-stage samples. Survey Methodology 28(2),

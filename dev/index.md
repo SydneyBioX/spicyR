@@ -1,6 +1,6 @@
 # spicyR ![spicyR hex sticker](inst/spicyR.png)
 
-![R](https://img.shields.io/badge/R-%E2%89%A54.6-blue)![Bioconductor](https://img.shields.io/badge/Bioconductor-2.0%20in%20development-orange)![licence](https://img.shields.io/badge/licence-GPL%20(%E2%89%A52)-lightgrey)
+![R](https://img.shields.io/badge/R-%E2%89%A54.6-blue)![Bioconductor](https://img.shields.io/badge/Bioconductor-3.24-brightgreen)![licence](https://img.shields.io/badge/licence-GPL%20(%E2%89%A52)-lightgrey)
 
 **Test whether cell types co-localise differently between groups of
 patients.**
@@ -69,18 +69,17 @@ cells are: the extra fraction of `to` cells with a `from` cell nearby
 
 ## Installation
 
-spicyR 2.0, described here, is in the development version of
-Bioconductor and will be in its next release:
+spicyR 2, described here, is in Bioconductor 3.24 and later (R 4.6):
 
 ``` r
 
 if (!require("BiocManager", quietly = TRUE)) install.packages("BiocManager")
-BiocManager::install("spicyR", version = "devel")
-BiocManager::install("SydneyBioX/spicyR")     # or the latest version from GitHub
+BiocManager::install("spicyR")
 ```
 
-`BiocManager::install("spicyR")` with the current Bioconductor release
-installs spicyR 1.x.
+The latest development version is on GitHub:
+`BiocManager::install("SydneyBioX/spicyR")`. Earlier Bioconductor
+releases install spicyR 1.x.
 
 ## Coming from spicyR 1.x
 
@@ -98,20 +97,31 @@ work with both.
 ## Learn more
 
 - [Introduction to
-  spicyR](https://sydneybiox.github.io/spicyR/dev/articles/spicyR.html):
-  a full analysis of breast cancer imaging mass cytometry data.
+  spicyR](https://sydneybiox.github.io/spicyR/articles/spicyR.html): a
+  full analysis of breast cancer imaging mass cytometry data.
 - [The original image-level
-  test](https://sydneybiox.github.io/spicyR/dev/articles/image_method.html).
+  test](https://sydneybiox.github.io/spicyR/articles/image_method.html).
 - [spicyr](https://sydneybiox.github.io/spicyr-py), the same analysis in
   Python, for SpatialData and AnnData objects.
 
 ## Citation
 
-Canete NP, Iyengar SS, Ormerod JT, Baharlou H, Harman AN, Patrick E
-(2022). spicyR: spatial analysis of in situ cytometry data in R.
-*Bioinformatics* 38(11), 3099–3105.
-[doi:10.1093/bioinformatics/btac268](https://doi.org/10.1093/bioinformatics/btac268).
-A paper describing the cell-level test is in preparation.
+The default test of spicyR 2:
+
+> Dohadwalla S, Rao S, Ameen F, Willie E, Ormerod JT, Patrick E (2026).
+> spicyR enables robust, well-powered co-localisation tests in large
+> spatial omics cohorts. *bioRxiv*.
+> [doi:10.64898/2026.11.17.767438](https://doi.org/10.64898/2026.11.17.767438)
+
+The original image-level test, `spicy(..., method = "image")`, the
+default before spicyR 2:
+
+> Canete NP, Iyengar SS, Ormerod JT, Baharlou H, Harman AN, Patrick E
+> (2022). spicyR: spatial analysis of in situ cytometry data in R.
+> *Bioinformatics* 38(11), 3099–3105.
+> [doi:10.1093/bioinformatics/btac268](https://doi.org/10.1093/bioinformatics/btac268)
+
+`citation("spicyR")` gives both, with BibTeX.
 
 ## Contact
 
@@ -120,6 +130,6 @@ issues](https://github.com/SydneyBioX/spicyR/issues) or
 <ellis.patrick@sydney.edu.au>. For developers:
 [CONTRIBUTING](https://sydneybiox.github.io/spicyR/dev/CONTRIBUTING.md).
 
-spicyR 2.0 (version 1.99.9) is a development version. Authors: Nicolas
-Canete, Ellis Patrick, Sadiq Dohadwalla, Elijah Willie, Nicholas
-Robertson, Alex Qin, Farhan Ameen and Shreya Rao. Licence: GPL (\>= 2).
+Authors: Nicolas Canete, Ellis Patrick, Sadiq Dohadwalla, Elijah Willie,
+Nicholas Robertson, Alex Qin, Farhan Ameen and Shreya Rao. Licence: GPL
+(\>= 2).

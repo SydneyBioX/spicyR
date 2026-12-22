@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="index.html">spicyR</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.4</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,7 +53,7 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="spicyr-">spicyR <img src="inst/spicyR.png" align="right" width="140" alt="spicyR hex sticker"><a class="anchor" aria-label="anchor" href="#spicyr-"></a>
 </h1></div>
-<p><img src="https://img.shields.io/badge/R-%E2%89%A54.6-blue" alt="R"><img src="https://img.shields.io/badge/Bioconductor-2.0%20in%20development-orange" alt="Bioconductor"><img src="https://img.shields.io/badge/licence-GPL%20(%E2%89%A52)-lightgrey" alt="licence"></p>
+<p><img src="https://img.shields.io/badge/R-%E2%89%A54.6-blue" alt="R"><img src="https://img.shields.io/badge/Bioconductor-3.24-brightgreen" alt="Bioconductor"><img src="https://img.shields.io/badge/licence-GPL%20(%E2%89%A52)-lightgrey" alt="licence"></p>
 <p><strong>Test whether cell types co-localise differently between groups of patients.</strong></p>
 <p>Do T cells gather around tumour cells more in one group of patients than in another? spicyR tests this for every pair of cell types in imaging and spatial transcriptomics data, comparing groups of patients or relating co-localisation to survival. For each image it asks what fraction of the cells of one type have a cell of another type within a radius, and compares that with what you would expect if the cells had been labelled at random, using the cells actually present. Holes, air spaces and uneven cell density therefore do not by themselves create a signal. Patients, not images or cells, are the units of the test. It needs the type and position of every cell (for example imaging mass cytometry, CODEX, MIBI, Xenium or CosMx), not spot-based data.</p>
 <div class="float">
@@ -86,12 +86,11 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>spicyR 2.0, described here, is in the development version of Bioconductor and will be in its next release:</p>
+<p>spicyR 2, described here, is in Bioconductor 3.24 and later (R 4.6):</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">require</a></span><span class="op">(</span><span class="st"><a href="https://bioconductor.github.io/BiocManager/" class="external-link">"BiocManager"</a></span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"BiocManager"</span><span class="op">)</span></span>
-<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"spicyR"</span>, version <span class="op">=</span> <span class="st">"devel"</span><span class="op">)</span></span>
-<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"SydneyBioX/spicyR"</span><span class="op">)</span>     <span class="co"># or the latest version from GitHub</span></span></code></pre></div>
-<p><code>BiocManager::install("spicyR")</code> with the current Bioconductor release installs spicyR 1.x.</p>
+<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"spicyR"</span><span class="op">)</span></span></code></pre></div>
+<p>The latest development version is on GitHub: <code>BiocManager::install("SydneyBioX/spicyR")</code>. Earlier Bioconductor releases install spicyR 1.x.</p>
 </div>
 <div class="section level2">
 <h2 id="coming-from-spicyr-1x">Coming from spicyR 1.x<a class="anchor" aria-label="anchor" href="#coming-from-spicyr-1x"></a>
@@ -103,9 +102,9 @@
 </h2>
 <ul>
 <li>
-<a href="https://sydneybiox.github.io/spicyR/dev/articles/spicyR.html">Introduction to spicyR</a>: a full analysis of breast cancer imaging mass cytometry data.</li>
+<a href="https://sydneybiox.github.io/spicyR/articles/spicyR.html">Introduction to spicyR</a>: a full analysis of breast cancer imaging mass cytometry data.</li>
 <li>
-<a href="https://sydneybiox.github.io/spicyR/dev/articles/image_method.html">The original image-level test</a>.</li>
+<a href="https://sydneybiox.github.io/spicyR/articles/image_method.html">The original image-level test</a>.</li>
 <li>
 <a href="https://sydneybiox.github.io/spicyr-py" class="external-link">spicyr</a>, the same analysis in Python, for SpatialData and AnnData objects.</li>
 </ul>
@@ -113,13 +112,21 @@
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
-<p>Canete NP, Iyengar SS, Ormerod JT, Baharlou H, Harman AN, Patrick E (2022). spicyR: spatial analysis of in situ cytometry data in R. <em>Bioinformatics</em> 38(11), 3099–3105. <a href="https://doi.org/10.1093/bioinformatics/btac268" class="external-link">doi:10.1093/bioinformatics/btac268</a>. A paper describing the cell-level test is in preparation.</p>
+<p>The default test of spicyR 2:</p>
+<blockquote>
+<p>Dohadwalla S, Rao S, Ameen F, Willie E, Ormerod JT, Patrick E (2026). spicyR enables robust, well-powered co-localisation tests in large spatial omics cohorts. <em>bioRxiv</em>. <a href="https://doi.org/10.64898/2026.11.17.767438" class="external-link">doi:10.64898/2026.11.17.767438</a></p>
+</blockquote>
+<p>The original image-level test, <code>spicy(..., method = "image")</code>, the default before spicyR 2:</p>
+<blockquote>
+<p>Canete NP, Iyengar SS, Ormerod JT, Baharlou H, Harman AN, Patrick E (2022). spicyR: spatial analysis of in situ cytometry data in R. <em>Bioinformatics</em> 38(11), 3099–3105. <a href="https://doi.org/10.1093/bioinformatics/btac268" class="external-link">doi:10.1093/bioinformatics/btac268</a></p>
+</blockquote>
+<p><code>citation("spicyR")</code> gives both, with BibTeX.</p>
 </div>
 <div class="section level2">
 <h2 id="contact">Contact<a class="anchor" aria-label="anchor" href="#contact"></a>
 </h2>
 <p>Questions and bug reports: <a href="https://github.com/SydneyBioX/spicyR/issues" class="external-link">GitHub issues</a> or <a href="mailto:ellis.patrick@sydney.edu.au">ellis.patrick@sydney.edu.au</a>. For developers: <a href="CONTRIBUTING.html">CONTRIBUTING</a>.</p>
-<p>spicyR 2.0 (version 1.99.9) is a development version. Authors: Nicolas Canete, Ellis Patrick, Sadiq Dohadwalla, Elijah Willie, Nicholas Robertson, Alex Qin, Farhan Ameen and Shreya Rao. Licence: GPL (&gt;= 2).</p>
+<p>Authors: Nicolas Canete, Ellis Patrick, Sadiq Dohadwalla, Elijah Willie, Nicholas Robertson, Alex Qin, Farhan Ameen and Shreya Rao. Licence: GPL (&gt;= 2).</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

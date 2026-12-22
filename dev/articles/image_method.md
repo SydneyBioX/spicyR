@@ -14,7 +14,7 @@ v2, the cell-level test; see the main vignette. This test is spicyR v1.
 if (!require("BiocManager")) {
   install.packages("BiocManager")
 }
-BiocManager::install("spicyR", version = "devel")   # spicyR 2.0, until the next Bioconductor release
+BiocManager::install("spicyR")
 ```
 
 ``` r
@@ -424,13 +424,13 @@ topPairs(spicyMixedTest)
 #>                          intercept coefficient      p.value adj.pvalue
 #> beta__delta           6.081501e+01  -15.433246 0.0006616399 0.09171146
 #> delta__beta           6.090722e+01  -15.276362 0.0007164958 0.09171146
-#> B__Th                 3.552714e-15   10.480124 0.0127535308 0.42316679
+#> B__Th                 0.000000e+00   10.480124 0.0127535308 0.42316679
 #> delta__delta          7.021912e+01  -16.358091 0.0155005361 0.42316679
-#> Th__B                 2.664535e-15   10.003453 0.0173028316 0.42316679
-#> B__unknown            4.440892e-16    4.584274 0.0182158642 0.42316679
-#> otherimmune__naiveTc -3.179087e+00   11.944639 0.0199646993 0.42316679
+#> Th__B                -3.996803e-15   10.003453 0.0173028316 0.42316679
+#> B__unknown            1.165734e-15    4.584275 0.0182158608 0.42316679
+#> otherimmune__naiveTc -3.179087e+00   11.944639 0.0199647001 0.42316679
 #> unknown__macrophage   4.339587e+00   -5.274674 0.0222619390 0.42316679
-#> unknown__B            4.440892e-16    4.680750 0.0244004279 0.42316679
+#> unknown__B            1.942890e-15    4.680750 0.0244004282 0.42316679
 #> macrophage__unknown   4.305429e+00   -4.886438 0.0249693473 0.42316679
 #>                             from         to
 #> beta__delta                 beta      delta
@@ -474,44 +474,44 @@ sessionInfo()
 #> other attached packages:
 #>  [1] survival_3.8-12             SpatialDatasets_1.12.0     
 #>  [3] SpatialExperiment_1.24.0    SingleCellExperiment_1.36.0
-#>  [5] SummarizedExperiment_1.44.0 Biobase_2.74.0             
+#>  [5] SummarizedExperiment_1.44.0 Biobase_2.74.1             
 #>  [7] GenomicRanges_1.66.0        Seqinfo_1.4.0              
-#>  [9] IRanges_2.48.0              S4Vectors_0.52.0           
-#> [11] MatrixGenerics_1.26.0       matrixStats_1.5.0          
-#> [13] ExperimentHub_3.4.0         AnnotationHub_4.4.0        
-#> [15] BiocFileCache_3.4.0         dbplyr_2.6.0               
-#> [17] BiocGenerics_0.60.0         generics_0.1.4             
-#> [19] spicyR_2.1.4                BiocStyle_2.42.0           
+#>  [9] IRanges_2.48.0              S4Vectors_0.52.1           
+#> [11] MatrixGenerics_1.26.0       matrixStats_1.6.0          
+#> [13] ExperimentHub_3.4.0         AnnotationHub_4.4.1        
+#> [15] BiocFileCache_3.4.0         dbplyr_2.6.1               
+#> [17] BiocGenerics_0.60.1         generics_0.1.4             
+#> [19] spicyR_2.1.5                BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] DBI_1.4.0              deldir_2.0-4           httr2_1.3.0           
 #>  [4] rlang_1.3.0            magrittr_2.0.5         otel_0.3.0            
 #>  [7] compiler_4.6.2         RSQLite_3.54.1         spatstat.geom_3.8-4   
-#> [10] png_0.1-9              systemfonts_1.3.4      vctrs_0.7.3           
+#> [10] png_0.1-9              systemfonts_1.3.6      vctrs_0.7.4           
 #> [13] pkgconfig_2.0.3        crayon_1.5.3           fastmap_1.2.0         
 #> [16] magick_2.9.1           XVector_0.54.0         labeling_0.4.3        
-#> [19] rmarkdown_2.32         ragg_1.5.2             purrr_1.2.2           
-#> [22] bit_4.6.0              xfun_0.63              cachem_1.1.0          
+#> [19] rmarkdown_2.32         ragg_1.6.0             purrr_1.3.0           
+#> [22] bit_4.6.0              xfun_0.64              cachem_1.1.0          
 #> [25] jsonlite_2.0.0         goftest_1.2-3          blob_1.3.0            
-#> [28] DelayedArray_0.40.0    spatstat.utils_3.2-6   BiocParallel_1.48.0   
+#> [28] DelayedArray_0.40.0    spatstat.utils_3.2-6   BiocParallel_1.48.1   
 #> [31] parallel_4.6.2         R6_2.6.1               bslib_0.12.0          
 #> [34] RColorBrewer_1.1-3     spatstat.data_3.1-9    spatstat.univar_3.2-1 
 #> [37] jquerylib_0.1.4        Rcpp_1.1.2             bookdown_0.48         
 #> [40] knitr_1.52             tensor_1.5.1           BiocBaseUtils_1.16.0  
 #> [43] Matrix_1.7-6           splines_4.6.2          tidyselect_1.2.1      
 #> [46] abind_1.4-8            yaml_2.3.12            spatstat.random_3.5-2 
-#> [49] codetools_0.2-20       spatstat.explore_3.8-5 curl_8.2.0            
+#> [49] codetools_0.2-20       spatstat.explore_3.8-5 curl_8.3.0            
 #> [52] lattice_0.23-1         tibble_3.3.1           withr_3.0.3           
-#> [55] KEGGREST_1.54.0        S7_1.0.0               evaluate_1.0.5        
+#> [55] KEGGREST_1.54.0        S7_1.0.1               evaluate_1.0.5        
 #> [58] desc_1.4.3             polyclip_1.10-7        Biostrings_2.82.0     
-#> [61] pillar_1.11.1          BiocManager_1.30.27    filelock_1.0.3        
-#> [64] BiocVersion_3.24.0     ggplot2_4.0.4          scales_1.4.0          
+#> [61] pillar_1.11.1          BiocManager_1.30.28    filelock_1.0.3        
+#> [64] BiocVersion_3.24.0     ggplot2_4.0.5          scales_1.4.0          
 #> [67] glue_1.8.1             tools_4.6.2            fs_2.1.0              
 #> [70] grid_4.6.2             AnnotationDbi_1.76.1   nlme_3.1-171          
 #> [73] cli_3.6.6              spatstat.sparse_3.2-0  rappdirs_0.3.4        
-#> [76] textshaping_1.1.0      S4Arrays_1.14.0        dplyr_1.2.1           
+#> [76] textshaping_1.1.0      S4Arrays_1.14.3        dplyr_1.2.1           
 #> [79] gtable_0.3.6           sass_0.5.0             digest_0.6.39         
-#> [82] SparseArray_1.13.5     rjson_0.2.23           htmlwidgets_1.6.4     
+#> [82] SparseArray_1.14.0     rjson_0.2.23           htmlwidgets_1.6.4     
 #> [85] farver_2.1.2           memoise_2.0.1          htmltools_0.5.9       
 #> [88] pkgdown_2.2.1          lifecycle_1.0.5        httr_1.4.9            
 #> [91] MASS_7.3-66            bit64_4.8.6

@@ -72,14 +72,13 @@ effect is compared between ER-negative and ER-positive tumours.
 
 ## Installation
 
-spicyR 2.0, described here, is in the development version of
-Bioconductor and will be in its next release. Install it with
-BiocManager, using Bioconductor devel, or from GitHub:
+spicyR 2, described here, is in Bioconductor 3.24 and later. Install it
+with BiocManager, or the latest development version from GitHub:
 
 ``` r
 
 if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
-BiocManager::install("spicyR", version = "devel")
+BiocManager::install("spicyR")
 
 # or, from GitHub
 BiocManager::install("SydneyBioX/spicyR")
@@ -169,7 +168,7 @@ res
 #> Units: 456 patients (neg 83, pos 373) with 456 images
 #> 13 pairs are not tested (p_value NA: no variation, a condition with no informative patient, one with too few effective patients, or too few degrees of freedom)
 #> BH-adjusted p < 0.05: 37 pairs
-#> See topPairs().
+#> See topPairs(). To cite the test: citation("spicyR").
 ```
 
 All 484 ordered pairs of cell types are tested, in a few seconds on one
@@ -456,7 +455,7 @@ resDonors
 #> Units: 8 patients (Non-diabetic 4, Onset 4) with 80 images
 #> 73 pairs are not tested (p_value NA: no variation, a condition with no informative patient, one with too few effective patients, or too few degrees of freedom)
 #> BH-adjusted p < 0.05: 0 pairs
-#> See topPairs().
+#> See topPairs(). To cite the test: citation("spicyR").
 ```
 
 No pair is significant with the 8 donors as the units. Leaving out
@@ -470,7 +469,7 @@ resImages
 #> Units: 80 images (Non-diabetic 40, Onset 40); no subject given: each image is a patient
 #> 68 pairs are not tested (p_value NA: no variation, a condition with no informative patient, one with too few effective patients, or too few degrees of freedom)
 #> BH-adjusted p < 0.05: 5 pairs
-#> See topPairs().
+#> See topPairs(). To cite the test: citation("spicyR").
 ```
 
 Treating every image as an independent patient overstates the evidence:
@@ -497,7 +496,7 @@ resCov
 #> 1 pairs have a condition with no informative patient (adjusted_for "none (no_information)") and are not tested
 #> 5 pairs have a condition with too few effective patients (adjusted_for "none (few_effective_units)") and are not tested
 #> BH-adjusted p < 0.05: 25 pairs (37 without adjustment)
-#> See topPairs().
+#> See topPairs(). To cite the test: citation("spicyR").
 ```
 
 The main columns (`excess_difference`, `p_value`, `p_adj`) are now the
@@ -595,7 +594,7 @@ resS
 #> Adjusted for: covariates
 #> 2 pairs are not tested (p_value NA; see not_tested)
 #> BH-adjusted p < 0.05: 3 pairs
-#> See topPairs().
+#> See topPairs(). To cite the test: citation("spicyR").
 topPairs(resS, n = 6)
 #>                                                             from
 #> HR+ CK7-__HR- CK7+                                      HR+ CK7-
@@ -641,7 +640,7 @@ resSER
 #> Adjusted for: covariates
 #> 6 pairs are not tested (p_value NA; see not_tested)
 #> BH-adjusted p < 0.05: 0 pairs
-#> See topPairs().
+#> See topPairs(). To cite the test: citation("spicyR").
 ```
 
 No pair remains significant: these pairs say little about relapse beyond
@@ -739,8 +738,8 @@ pair’s side is below one cell is not used. A radius where a group’s
 effective patients fall below the smaller of three and half its patients
 at that radius, because a few patients carry nearly all of its weight,
 is not tested. This is designed to keep false positives near the nominal
-rate even with modest numbers of patients. A paper describing the method
-is in preparation.
+rate even with modest numbers of patients. The method is described in
+full by Dohadwalla et al. (2026).
 
 ## Small studies
 
@@ -757,7 +756,7 @@ rare cell types, so it is not the default.
 
 ## Reporting results
 
-A methods sentence might read: “We used spicyR (version 2.1.4) to test,
+A methods sentence might read: “We used spicyR (version 2.1.5) to test,
 for every ordered pair of cell types, whether the fraction of `to` cells
 with at least one `from` cell within 25 µm, relative to random labelling
 of the cells in each image, differed between ER+ and ER− patients, with
@@ -768,29 +767,34 @@ and an image of the pair
 ([`plotImage()`](https://sydneybiox.github.io/spicyR/dev/reference/plotImage.md))
 alongside the p-value.
 
+If you use the default test, please cite Dohadwalla et al. (2026); for
+`method = "image"`, cite Canete et al. (2022).
+
 ``` r
 
 citation("spicyR")
-#> To cite spicyR in publications please use:
+#> To cite spicyR in publications, please cite the paper of the test you
+#> used:
 #> 
-#>   Canete N, Iyengar S, Ormerod J, Baharlou H, Harman A, Patrick E
+#> The default test of spicyR 2, spicy():
+#> 
+#>   Dohadwalla S, Rao S, Ameen F, Willie E, Ormerod JT, Patrick E (2026).
+#>   "spicyR enables robust, well-powered co-localisation tests in large
+#>   spatial omics cohorts." _bioRxiv_. doi:10.64898/2026.11.17.767438
+#>   <https://doi.org/10.64898/2026.11.17.767438>.
+#> 
+#> The original image-level test, spicy(method = "image"), the default
+#> before spicyR 2:
+#> 
+#>   Canete NP, Iyengar SS, Ormerod JT, Baharlou H, Harman AN, Patrick E
 #>   (2022). "spicyR: spatial analysis of in situ cytometry data in R."
 #>   _Bioinformatics_, *38*(11), 3099-3105.
 #>   doi:10.1093/bioinformatics/btac268
 #>   <https://doi.org/10.1093/bioinformatics/btac268>.
 #> 
-#> A BibTeX entry for LaTeX users is
-#> 
-#>   @Article{,
-#>     title = {{spicyR: spatial analysis of in situ cytometry data in R}},
-#>     author = {Nicolas Canete and Sourish Iyengar and John Ormerod and Heeva Baharlou and Andrew Harman and Ellis Patrick},
-#>     year = {2022},
-#>     volume = {38},
-#>     number = {11},
-#>     pages = {3099--3105},
-#>     journal = {Bioinformatics},
-#>     doi = {10.1093/bioinformatics/btac268},
-#>   }
+#> To see these entries in BibTeX format, use 'print(<citation>,
+#> bibtex=TRUE)', 'toBibtex(.)', or set
+#> 'options(citation.bibtex.max=999)'.
 ```
 
 ## Coming from spicyR 1.x
@@ -957,47 +961,47 @@ sessionInfo()
 #>  [1] spatialdataR_1.0.0          survival_3.8-12            
 #>  [3] SpatialDatasets_1.12.0      SpatialExperiment_1.24.0   
 #>  [5] SingleCellExperiment_1.36.0 SummarizedExperiment_1.44.0
-#>  [7] Biobase_2.74.0              GenomicRanges_1.66.0       
+#>  [7] Biobase_2.74.1              GenomicRanges_1.66.0       
 #>  [9] Seqinfo_1.4.0               IRanges_2.48.0             
-#> [11] S4Vectors_0.52.0            MatrixGenerics_1.26.0      
-#> [13] matrixStats_1.5.0           ExperimentHub_3.4.0        
-#> [15] AnnotationHub_4.4.0         BiocFileCache_3.4.0        
-#> [17] dbplyr_2.6.0                BiocGenerics_0.60.0        
-#> [19] generics_0.1.4              spicyR_2.1.4               
+#> [11] S4Vectors_0.52.1            MatrixGenerics_1.26.0      
+#> [13] matrixStats_1.6.0           ExperimentHub_3.4.0        
+#> [15] AnnotationHub_4.4.1         BiocFileCache_3.4.0        
+#> [17] dbplyr_2.6.1                BiocGenerics_0.60.1        
+#> [19] generics_0.1.4              spicyR_2.1.5               
 #> [21] BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):
 #>   [1] DBI_1.4.0            RBGL_1.90.0          httr2_1.3.0         
 #>   [4] anndataR_1.4.0       rlang_1.3.0          magrittr_2.0.5      
-#>   [7] Rarr_2.2.0           otel_0.3.0           e1071_1.7-17        
+#>   [7] Rarr_2.2.2           otel_0.3.0           e1071_1.7-17        
 #>  [10] compiler_4.6.2       RSQLite_3.54.1       paws.storage_0.11.0 
-#>  [13] png_0.1-9            systemfonts_1.3.4    vctrs_0.7.3         
+#>  [13] png_0.1-9            systemfonts_1.3.6    vctrs_0.7.4         
 #>  [16] wk_0.9.5             pkgconfig_2.0.3      crayon_1.5.3        
 #>  [19] fastmap_1.2.0        magick_2.9.1         XVector_0.54.0      
 #>  [22] paws.common_0.9.0    labeling_0.4.3       rmarkdown_2.32      
-#>  [25] graph_1.92.0         ragg_1.5.2           purrr_1.2.2         
-#>  [28] bit_4.6.0            xfun_0.63            cachem_1.1.0        
-#>  [31] grumpy_0.2.0         jsonlite_2.0.0       blob_1.3.0          
+#>  [25] graph_1.92.0         ragg_1.6.0           purrr_1.3.0         
+#>  [28] bit_4.6.0            xfun_0.64            cachem_1.1.0        
+#>  [31] grumpy_1.0.0         jsonlite_2.0.0       blob_1.3.0          
 #>  [34] DelayedArray_0.40.0  uuid_1.2-2           R6_2.6.1            
-#>  [37] bslib_0.12.0         RColorBrewer_1.1-3   reticulate_1.47.0   
+#>  [37] bslib_0.12.0         RColorBrewer_1.1-3   reticulate_1.48.0   
 #>  [40] jquerylib_0.1.4      Rcpp_1.1.2           bookdown_0.48       
 #>  [43] knitr_1.52           R.utils_2.13.0       BiocBaseUtils_1.16.0
 #>  [46] Matrix_1.7-6         splines_4.6.2        tidyselect_1.2.1    
 #>  [49] duckspatial_1.4.0    abind_1.4-8          yaml_2.3.12         
-#>  [52] curl_8.2.0           lattice_0.23-1       tibble_3.3.1        
-#>  [55] withr_3.0.3          KEGGREST_1.54.0      S7_1.0.0            
-#>  [58] evaluate_1.0.5       sf_1.1-3             desc_1.4.3          
-#>  [61] units_1.0-1          proxy_0.4-29         Biostrings_2.82.0   
-#>  [64] pillar_1.11.1        BiocManager_1.30.27  filelock_1.0.3      
+#>  [52] curl_8.3.0           lattice_0.23-1       tibble_3.3.1        
+#>  [55] withr_3.0.3          KEGGREST_1.54.0      S7_1.0.1            
+#>  [58] evaluate_1.0.5       sf_1.1-4             desc_1.4.3          
+#>  [61] units_1.1-1          proxy_0.4-29         Biostrings_2.82.0   
+#>  [64] pillar_1.11.1        BiocManager_1.30.28  filelock_1.0.3      
 #>  [67] KernSmooth_2.23-27   plotly_4.12.1        BiocVersion_3.24.0  
-#>  [70] ggplot2_4.0.4        scales_1.4.0         class_7.3-24        
+#>  [70] ggplot2_4.0.5        scales_1.4.0         class_7.3-24        
 #>  [73] glue_1.8.1           tools_4.6.2          data.table_1.18.6.1 
 #>  [76] fs_2.1.0             grid_4.6.2           tidyr_1.3.2         
 #>  [79] crosstalk_1.2.2      AnnotationDbi_1.76.1 duckdb_2.0.1        
 #>  [82] cli_3.6.6            rappdirs_0.3.4       textshaping_1.1.0   
-#>  [85] S4Arrays_1.14.0      viridisLite_0.4.3    dplyr_1.2.1         
+#>  [85] S4Arrays_1.14.3      viridisLite_0.4.3    dplyr_1.2.1         
 #>  [88] gtable_0.3.6         R.methodsS3_1.8.2    sass_0.5.0          
-#>  [91] digest_0.6.39        classInt_0.4-11      SparseArray_1.13.5  
+#>  [91] digest_0.6.39        classInt_0.4-11      SparseArray_1.14.0  
 #>  [94] ZarrArray_1.2.1      rjson_0.2.23         htmlwidgets_1.6.4   
 #>  [97] farver_2.1.2         memoise_2.0.1        htmltools_0.5.9     
 #> [100] pkgdown_2.2.1        R.oo_1.27.1          lifecycle_1.0.5     
@@ -1028,6 +1032,11 @@ Cytometry.” *Cell Metabolism* 29 (3): 755–68.
 Davies, Robert B. 1987. “Hypothesis Testing When a Nuisance Parameter Is
 Present Only Under the Alternative.” *Biometrika* 74 (1): 33–43.
 <https://doi.org/10.1093/biomet/74.1.33>.
+
+Dohadwalla, Sadiq, Shreya Rao, Farhan Ameen, Elijah Willie, John T
+Ormerod, and Ellis Patrick. 2026. “spicyR Enables Robust, Well-Powered
+Co-Localisation Tests in Large Spatial Omics Cohorts.” *bioRxiv*, ahead
+of print. <https://doi.org/10.64898/2026.11.17.767438>.
 
 Hartung, Joachim, and Guido Knapp. 2001. “A Refined Method for the
 Meta-Analysis of Controlled Clinical Trials with Binary Outcome.”
