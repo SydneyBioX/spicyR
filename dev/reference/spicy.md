@@ -293,11 +293,15 @@ pair: the score test (`score_coefficient`, the coefficient of M, with
 `tau2`, the informative patients' deaths (`n_deaths`) and, with
 `adjustAbundance = TRUE`, the test without the abundance share
 (`unadjusted_p_value`, `unadjusted_hazard_ratio_sd`,
-`unadjusted_p_adj`). `$unitInfluence` holds, for every pair (row) and
-patient (column; every image without `subject`), the patient's CR2
-contribution to the score coefficient: their squares sum to
-`score_se`^2, and the cross-products of two pairs estimate the
-covariance of their coefficients (see
+`unadjusted_p_adj`). For a survival outcome, a continuous condition,
+more than two conditions and adjusted tests (`covariates` or
+`adjustAbundance`), at one radius, `$unitInfluence` holds, for every row
+of `$cellResults` and every patient (column; every image without
+`subject`), the patient's CR2 contribution to the test of `p_value` (the
+score coefficient, the slope, or the difference from the reference):
+with `variance = "cr2"` their squares sum to its squared standard error,
+and the cross-products of two rows estimate the covariance of their
+estimates (see
 [`testCorrelation()`](https://sydneybiox.github.io/spicyR/dev/reference/testCorrelation.md)).
 A patient with no outcome, or with no image row in a pair, contributes
 0; the row of a pair not tested is `NA`. Every requested pair has a row:

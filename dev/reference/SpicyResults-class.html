@@ -9,7 +9,7 @@ signifPlot(), spicyBoxPlot() and bind() on it, or take elements with $."><meta n
 
     <a class="navbar-brand me-2" href="../index.html">spicyR</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.7</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,7 +55,7 @@ survival: <code>score_coefficient</code>, <code>p_value</code>, <code>p_adj</cod
 <code>log_hr_se</code> (model-based and approximate), <code>n_deaths</code>, <code>not_tested</code> and, with
 <code>adjustAbundance = TRUE</code>, the p-value and hazard ratio without it. With several radii: <code>r</code>, the radius with the strongest evidence, and
 <code>p_value_best_radius</code>; with <code>combine = "maxT"</code>, <code>maxT_converged</code> (whether the max-T p-value met
-its error target of about 0.1%).</p></dd>
+its error target, a relative error of about 0.001).</p></dd>
 
 <dt><code>radiusResults</code></dt>
 <dd><p>with several radii, the table at every radius.</p></dd>
@@ -83,10 +83,11 @@ condition: the condition's information in the pair's test (the sum of the weight
 weight times it is the image's weight on the scale of the model (see <code><a href="testCorrelation.html">testCorrelation</a></code>).</p></dd>
 
 <dt><code>unitInfluence</code></dt>
-<dd><p>with a survival outcome, a matrix with one row per pair and one column per patient
-(per image without a <code>subject</code>):
-the CR2 contribution of the patient to the score coefficient of the pair (their squares sum to the square of
-<code>score_se</code>; 0 for a patient with no outcome or no image row in the pair, <code>NA</code> for a pair not tested; see
+<dd><p>with a survival outcome, a continuous condition, more than two conditions or an adjusted
+test, at one radius: a matrix with one row per row of <code>cellResults</code> and one column per patient (per image
+without a <code>subject</code>), the CR2 contribution of the patient to the test of <code>p_value</code> (with
+<code>variance = "cr2"</code>, their squares sum to the square of its standard error, <code>se</code> or <code>score_se</code>; 0
+for a patient with no outcome or no image row in the pair, <code>NA</code> for a pair not tested; see
 <code><a href="testCorrelation.html">testCorrelation</a></code>).</p></dd>
 
 <dt><code>coefficient</code>, <code>p.value</code>, <code>se</code>, <code>statistic</code>, <code>df</code></dt>

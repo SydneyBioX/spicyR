@@ -25,13 +25,12 @@ testCorrelation(
   [`spicy()`](https://sydneybiox.github.io/spicyR/dev/reference/spicy.md)
   (or
   [`kontextualEngine()`](https://sydneybiox.github.io/spicyR/dev/reference/kontextualEngine.md))
-  with two conditions, one radius (or `k`), no adjustment (no
-  `covariates`, `adjustAbundance = FALSE`) and `variance = "cr2"`; or
-  with a survival outcome.
+  with one radius (or `k`) and `variance = "cr2"`.
 
 - method:
 
-  `"cr2"` (the default) or `"permutation"`.
+  `"cr2"` (the default) or `"permutation"` (two conditions without
+  adjustment only).
 
 - nPermutations:
 
@@ -79,14 +78,16 @@ the pair's patients). The correlation of the tests' z over the
 permutations is returned. The permutations come from a fixed seed, so a
 result always gives the same matrix, in R and in Python.
 
-With a survival outcome, each pair's test is the coefficient of the
-martingale residual (see
-[`spicy()`](https://sydneybiox.github.io/spicyR/dev/reference/spicy.md)),
-and `x$unitInfluence` holds each patient's CR2 contribution to it; their
-cross-products, divided by the two standard errors, estimate the
-correlation of the coefficients (`method = "cr2"` only). It is the
-correlation of the tests of `p_value` (with `adjustAbundance = TRUE`,
-the adjusted tests).
+For adjusted tests (`covariates` or `adjustAbundance`), a continuous
+condition, more than two conditions and a survival outcome,
+`x$unitInfluence` holds each patient's CR2 contribution to the test of
+`p_value` (the adjusted difference, the slope, the difference of a level
+from the reference, or the coefficient of the martingale residual; see
+[`spicy()`](https://sydneybiox.github.io/spicyR/dev/reference/spicy.md));
+their cross-products, divided by the two standard errors, estimate the
+correlation of the tests (`method = "cr2"` only). With more than two
+conditions there is a test for every pair and level; the overall test of
+a pair is not a single difference and has no correlation here.
 
 ## See also
 

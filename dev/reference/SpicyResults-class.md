@@ -28,8 +28,8 @@ Elements for the cell method (`method = "cell"`, the default):
   and, with `adjustAbundance = TRUE`, the p-value and hazard ratio
   without it. With several radii: `r`, the radius with the strongest
   evidence, and `p_value_best_radius`; with `combine = "maxT"`,
-  `maxT_converged` (whether the max-T p-value met its error target of
-  about 0.1%).
+  `maxT_converged` (whether the max-T p-value met its error target, a
+  relative error of about 0.001).
 
 - `radiusResults`:
 
@@ -68,11 +68,13 @@ Elements for the cell method (`method = "cell"`, the default):
 
 - `unitInfluence`:
 
-  with a survival outcome, a matrix with one row per pair and one column
-  per patient (per image without a `subject`): the CR2 contribution of
-  the patient to the score coefficient of the pair (their squares sum to
-  the square of `score_se`; 0 for a patient with no outcome or no image
-  row in the pair, `NA` for a pair not tested; see
+  with a survival outcome, a continuous condition, more than two
+  conditions or an adjusted test, at one radius: a matrix with one row
+  per row of `cellResults` and one column per patient (per image without
+  a `subject`), the CR2 contribution of the patient to the test of
+  `p_value` (with `variance = "cr2"`, their squares sum to the square of
+  its standard error, `se` or `score_se`; 0 for a patient with no
+  outcome or no image row in the pair, `NA` for a pair not tested; see
   [`testCorrelation`](https://sydneybiox.github.io/spicyR/dev/reference/testCorrelation.md)).
 
 - `coefficient`, `p.value`, `se`, `statistic`, `df`:
