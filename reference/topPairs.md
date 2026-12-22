@@ -1,26 +1,42 @@
-# A table of the significant results from spicy tests
+# The most significant pairs, or the results of chosen pairs
 
-A table of the significant results from spicy tests
+Lists the pairs tested by
+[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md),
+most significant first. Give `from` and/or `to` to see chosen pairs, and
+`n = NULL` to see every pair.
 
 ## Usage
 
 ``` r
-topPairs(x, coef = NULL, n = 10, adj = "fdr", cutoff = NULL, figures = NULL)
+topPairs(
+  x,
+  coef = NULL,
+  n = 10,
+  adj = "fdr",
+  cutoff = NULL,
+  figures = NULL,
+  from = NULL,
+  to = NULL,
+  full = FALSE
+)
 ```
 
 ## Arguments
 
 - x:
 
-  The output from spicy.
+  The output from
+  [`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md).
 
 - coef:
 
-  Which coefficient to list.
+  Which coefficient to list: a column of `x$p.value`, or with the cell
+  method and more than two conditions, a level of the condition.
 
 - n:
 
-  Extract the top n most significant pairs.
+  The number of pairs to list. `NULL` lists every pair, as does leaving
+  `n` out when `cutoff` is given.
 
 - adj:
 
@@ -28,41 +44,78 @@ topPairs(x, coef = NULL, n = 10, adj = "fdr", cutoff = NULL, figures = NULL)
 
 - cutoff:
 
-  A p-value threshold to extract significant pairs.
+  List only the pairs whose adjusted p-value is at most `cutoff`.
 
 - figures:
 
-  Round to \`figures\` significant figures.
+  Round to `figures` significant figures.
+
+- from, to:
+
+  Only the pairs with these `from` and `to` cell types.
+
+- full:
+
+  Cell method: every column of the test, not only the main ones.
 
 ## Value
 
-A data.frame
+A data.frame, one row per pair, with the pair (`"from__to"`) as row
+names.
+
+## Details
+
+For the cell method (the default of
+[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md)) the
+table has one row per pair (and per level with more than two
+conditions), with the columns of the test: `from`, `to`, `excess_ref`
+and `excess_comp` (the average effect in the reference and the
+comparison group), `excess_difference`, `p_value` and `p_adj`; with
+several radii, `r`, the radius with the strongest evidence; with
+covariates, the effect and p-value of each (`<covariate>_effect`,
+`<covariate>_p_value`); for survival, `hazard_ratio_sd`. `full = TRUE`
+adds the scale of the effect (`side`), the standard error, degrees of
+freedom, the variance between patients (`tau2`), what the test was
+adjusted for and the unadjusted test. For the image method the columns
+are `intercept`, `coefficient`, `p.value`, `adj.pvalue`, `from` and
+`to`, as in spicyR 1.x.
 
 ## Examples
 
 ``` r
+
 data(spicyTest)
 topPairs(spicyTest)
 #>                          intercept coefficient      p.value adj.pvalue
-#> beta__delta           1.815458e+02  -48.735693 0.0005033247 0.07169649
-#> delta__beta           1.817943e+02  -48.166076 0.0005601288 0.07169649
-#> B__unknown           -3.606296e-15   11.770938 0.0052338392 0.42051606
-#> delta__delta          2.089550e+02  -52.061196 0.0125129422 0.42051606
-#> unknown__macrophage   1.007337e+01  -15.826919 0.0207410908 0.42051606
-#> unknown__B           -5.161932e-15   12.142848 0.0225855419 0.42051606
-#> macrophage__unknown   1.004424e+01  -14.471666 0.0244668075 0.42051606
-#> B__Th                 1.571479e-15   26.847934 0.0245039854 0.42051606
-#> otherimmune__naiveTc -9.292508e+00   33.584755 0.0255812944 0.42051606
-#> ductal__ductal        1.481580e+01   -8.632569 0.0266935703 0.42051606
+#> beta__delta           6.081500e+01  -15.433247 0.0006616394 0.09171144
+#> delta__beta           6.090722e+01  -15.276362 0.0007164956 0.09171144
+#> B__Th                -4.440892e-16   10.480124 0.0127535323 0.42316680
+#> delta__delta          7.021912e+01  -16.358091 0.0155005358 0.42316680
+#> Th__B                 2.220446e-15   10.003453 0.0173028313 0.42316680
+#> B__unknown            7.771561e-16    4.584274 0.0182158621 0.42316680
+#> otherimmune__naiveTc -3.179087e+00   11.944639 0.0199646993 0.42316680
+#> unknown__macrophage   4.339587e+00   -5.274674 0.0222619394 0.42316680
+#> unknown__B           -1.443290e-15    4.680750 0.0244004277 0.42316680
+#> macrophage__unknown   4.305429e+00   -4.886438 0.0249693477 0.42316680
 #>                             from         to
 #> beta__delta                 beta      delta
 #> delta__beta                delta       beta
-#> B__unknown                     B    unknown
+#> B__Th                          B         Th
 #> delta__delta               delta      delta
+#> Th__B                         Th          B
+#> B__unknown                     B    unknown
+#> otherimmune__naiveTc otherimmune    naiveTc
 #> unknown__macrophage      unknown macrophage
 #> unknown__B               unknown          B
 #> macrophage__unknown   macrophage    unknown
-#> B__Th                          B         Th
-#> otherimmune__naiveTc otherimmune    naiveTc
-#> ductal__ductal            ductal     ductal
+
+data("diabetesData")
+res <- spicy(diabetesData, condition = "stage", subject = "case", r = 50, from = "Tc", to = c("Th", "beta"))
+topPairs(res, from = "Tc", to = "Th")
+#>                       from to         level excess_ref excess_difference
+#> Tc__Th__Onset           Tc Th         Onset  0.3225594       0.067948496
+#> Tc__Th__Long-duration   Tc Th Long-duration  0.3225594      -0.001655389
+#>                         p_value     p_adj overall_p_value overall_p_adj
+#> Tc__Th__Onset         0.6078397 0.6078397       0.8619533     0.8619533
+#> Tc__Th__Long-duration 0.9859338 0.9859338       0.8619533     0.8619533
 ```

@@ -1,23 +1,34 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://sydneybiox.github.io/spicyR/404.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/CONTRIBUTING.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/articles/image_method.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/articles/index.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/articles/spicyR.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/authors.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/index.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/reference/SpicyResults-class.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/bind.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/reference/buildKnnGraph.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/reference/calibrationCheck.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/colTest.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/convPairs.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/diabetesData.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/getPairwise.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/reference/getPairwiseProp.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/getProp.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/imageCrossPlot.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/index.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/reference/kontextualEngine.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/plotImage.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/reference/radiusPlot.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/signifPlot.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/spicy.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/spicyBoxPlot.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/reference/spicyR-package.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/spicyTest.html</loc></url>
-<url><loc>https://sydneybiox.github.io/spicyR/reference/survBubble.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/reference/testCorrelation.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/reference/topFollowUps.html</loc></url>
 <url><loc>https://sydneybiox.github.io/spicyR/reference/topPairs.html</loc></url>
+<url><loc>https://sydneybiox.github.io/spicyR/reference/writeCellStore.html</loc></url>
 </urlset>
 

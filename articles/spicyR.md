@@ -1,435 +1,947 @@
-# Spatial Linear and Mixed-Effects Modelling with spicyR
+# Introduction to spicyR
 
 Abstract
 
-Perform linear and mixed-effects models to assess and visualise changes
-in cell localisation across disease conditions.
+Do T cells gather around tumour cells more in ER-positive breast cancers
+than in ER-negative ones? Do patients whose tumour cells are surrounded
+by immune cells relapse later? spicyR answers questions like these for
+every pair of cell types in an imaging study. This vignette works
+through a study of 456 breast tumours: testing every pair, looking
+closely at one, finding the images behind the result, and checking that
+the test behaves when there is nothing to find.
+
+## Introduction
+
+A pair is written `from` → `to` and asks whether `to` cells are placed
+near `from` cells more than other cells are. For each `to` cell, spicyR
+checks whether there is a `from` cell within a radius, and compares the
+share of `to` cells that have one with what we would expect if the `to`
+cells were a random choice among the cells of the same image that are
+not `from` cells. The effect is the **fraction of `to` cells placed next
+to `from` cells**, beyond chance: 0.2 means as if a fifth of the `to`
+cells had been moved next to `from` cells and the rest left where chance
+would put them. For a pair whose `to` cells avoid the `from` cells
+(fewer have one nearby than chance, over all images), the effect is
+measured the other way: -0.2 means as if a fifth of the `to` cells that
+chance would put next to a `from` cell had been moved away. Each `to`
+cell counts once, however many `from` cells are beside it, so more
+numerous or more tightly packed `from` cells do not inflate the effect.
+Because the comparison uses only the cells that are actually there,
+empty regions such as holes or air spaces, and uneven cell density, do
+not by themselves create a signal (artefacts that affect one cell type
+more than others are not removed). spicyR then compares the effect
+between groups of patients, treating patients, not images or cells, as
+the units of the test.
+
+**Pairs are directional.** Tumour cells → T cells asks whether T cells
+are placed near tumour cells (the extra fraction of T cells with a
+tumour cell nearby), which is a different question from T cells → tumour
+cells (are tumour cells placed near T cells?).
+
+spicyR needs the type and position of every cell, as from imaging mass
+cytometry, CODEX, MIBI, Xenium, CosMx or MERSCOPE; it is not designed
+for spot-based data such as Visium.
+
+Other Bioconductor packages also study how cell types are arranged.
+*imcRtools* tests interactions between cell types within each image by
+permutation, *spatialFDA* compares spatial summary functions between
+samples with functional models, and *panoramic* compares a
+co-localisation statistic across samples. spicyR is built for the
+comparison between groups of patients: it measures co-localisation
+against random labelling of the cells actually present, on a scale that
+more numerous or more tightly packed cells do not inflate, treats
+patients as the units, and uses a test designed to keep false positives
+at the nominal rate with modest numbers of patients. It also relates
+co-localisation to survival. It works alongside other SydneyBioX
+packages: per-image statistics from *Statial* can be compared between
+groups with spicyR’s image-level test, and *lisaClust* finds spatial
+regions.
+
+![The pair T cells → proliferating tumour cells. For each proliferating
+tumour cell (red, the \`to\` type), spicyR checks whether a T cell
+(blue, the \`from\` type) lies within 25 µm, and compares the share of
+tumour cells that have one with chance. Each patient gets an effect, and
+the effect is compared between ER-negative and ER-positive
+tumours.](../reference/figures/spicyR_overview.png)
+
+The pair T cells → proliferating tumour cells. For each proliferating
+tumour cell (red, the `to` type), spicyR checks whether a T cell (blue,
+the `from` type) lies within 25 µm, and compares the share of tumour
+cells that have one with chance. Each patient gets an effect, and the
+effect is compared between ER-negative and ER-positive tumours.
 
 ## Installation
 
+spicyR 2, described here, is in Bioconductor 3.24 and later. Install it
+with BiocManager, or the latest development version from GitHub:
+
 ``` r
-if (!require("BiocManager")) {
-  install.packages("BiocManager")
-}
+
+if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
 BiocManager::install("spicyR")
+
+# or, from GitHub
+BiocManager::install("SydneyBioX/spicyR")
 ```
 
-**Note:** There is a bug with the S4 method dispatch system, and
-`SingleCellExperiment` and `SpatialExperiment` objects are not correctly
-inheriting from `SummarizedExperiment.` One quick fix is to run the code
-below:
-
 ``` r
-# load required packages
-library(SummarizedExperiment)
-
-# code to work around the bug
-methods::setClassUnion("ExpData", c("matrix", "dgCMatrix", "ExpressionSet",
-                                    "SummarizedExperiment"))
 
 library(spicyR)
-library(ggplot2)
-library(SpatialExperiment)
 library(SpatialDatasets)
-library(imcRtools)
-library(dplyr)
 library(survival)
 ```
 
-## Overview
+## The data
 
-This guide provides step-by-step instructions on how to apply a linear
-model to multiple segmented and labelled images to assess how the
-localisation of different cell types changes across different disease
-conditions.
-
-## Example data
-
-We use the Keren et al. (2018) breast cancer dataset to compare the
-spatial distribution of immune cells in individuals with different
-levels of tumour infiltration (cold and compartmentalised).
-
-The data is stored as a `SpatialExperiment` object and contains
-single-cell spatial data from 41 images.
-
-**Note:** There is a bug with the S4 method dispatch system, and
-`SingleCellExperiment` and `SpatialExperiment` objects are not correctly
-inheriting from `SummarizedExperiment.` One quick fix is to run the code
-below:
+We use imaging mass cytometry of breast tumours from the METABRIC cohort
+(Ali et al. 2020). Each of the 456 patients with known oestrogen
+receptor (ER) status contributed one tumour core, and the authors
+assigned each cell to one of 22 types. Their labels name tumour cells by
+marker: HR is hormone receptor, CK cytokeratin, and Ki67+ marks
+proliferating cells, so `HR- Ki67+` are proliferating
+hormone-receptor-negative tumour cells. The data are a
+`SpatialExperiment` in the SpatialDatasets package, with coordinates in
+micrometres. The ER status of each patient is in `ER.Status`, `neg` or
+`pos`; we keep the patients whose ER status is known.
 
 ``` r
-kerenSPE <- SpatialDatasets::spe_Keren_2018()
+
+spe <- spe_Ali_2020()
+spe <- spe[, !is.na(spe$ER.Status)]   # the 456 patients with known ER status
+
+# spicyR looks for columns called imageID and cellType by default. Copying the dataset's columns to these names is
+# not needed (you can give imageID = "file_id", cellType = "description" to each call instead); it only keeps the
+# calls below short.
+spe$imageID <- spe$file_id
+spe$cellType <- spe$description
+
+sort(table(spe$cellType), decreasing = TRUE)
+#> 
+#>                 HR+ CK7-           Myofibroblasts              Fibroblasts 
+#>                   114828                    57295                    49043 
+#>                 HR- CK7-                 HR- CK7+              HRlow CKlow 
+#>                    34951                    29432                    22824 
+#>                  T cells           HR+ CK7- Ki67+        Fibroblasts CD68+ 
+#>                    19218                    17203                    13716 
+#>                HR- Ki67+           HR+ CK7- Slug+   Macrophages Vim+ Slug- 
+#>                    13062                     7417                     6721 
+#>                  Hypoxia            Myoepithelial                    HER2+ 
+#>                     5639                     4637                     4434 
+#>   Macrophages Vim+ Slug+ Macrophages Vim+ CD45low              Endothelial 
+#>                     3657                     3600                     3480 
+#>                  B cells              Basal CKlow            Vascular SMA+ 
+#>                     3232                     3226                     2908 
+#>           HR- CKlow CK5+ 
+#>                     2106
 ```
 
-The cell types in this dataset includes 11 immune cell types (double
-negative CD3 T cells, CD4 T cells, B cells, monocytes, macrophages, CD8
-T cells, neutrophils, natural killer cells, dendritic cells, regulatory
-T cells), 2 structural cell types (endothelial, mesenchymal), 2 tumour
-cell types (keratin+ tumour, tumour) and one unidentified category.
+Two of the cores, one ER− and one ER+:
 
-## Linear modelling
+``` r
 
-To investigate changes in localisation between two different cell types,
-we measure the level of localisation between two cell types by modelling
-with the L-function. The L-function is a variance-stabilised K-function
-given by the equation
+plotImage(spe, c("MB0869_1_366", "MB0501_1_222"))
+```
 
-$$\widehat{L_{ij}}(r) = \sqrt{\frac{\widehat{K_{ij}}(r)}{\pi}}$$
+![](spicyR_files/figure-html/data-plot-1.png)
 
-with $\widehat{K_{ij}}$ defined as
+## Testing every pair of cell types
 
-$$\widehat{K_{ij}}(r) = \frac{|W|}{n_{i}n_{j}}\sum\limits_{n_{i}}\sum\limits_{n_{j}}1\{ d_{ij} \leq r\} e_{ij}(r)$$
-
-where $\widehat{K_{ij}}$ summarises the degree of co-localisation of
-cell type $j$ with cell type $i$, $n_{i}$ and $n_{j}$ are the number of
-cells of type $i$ and $j$, $|W|$ is the image area, $d_{ij}$ is the
-distance between two cells and $e_{ij}(r)$ is an edge correcting factor.
-
-Specifically, the mean difference between the experimental function and
-the theoretical function is used as a measure for the level of
-localisation, defined as
-
-$$u = \sum\limits_{r\prime = r_{\text{min}}}^{r_{\text{max}}}{\widehat{L}}_{ij,\text{Experimental}}(r\prime) - {\widehat{L}}_{ij,\text{Poisson}}(r\prime)$$
-
-where $u$ is the sum is taken over a discrete range of $r$ between
-$r_{\text{min}}$ and $r_{\text{max}}$. Differences of the statistic $u$
-between two conditions is modelled using a weighted linear model.
-
-### Test for change in localisation for a specific pair of cells
-
-Firstly, we can test whether one cell type tends to be more localised
-with another cell type in one condition compared to the other. This can
-be done using the
 [`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md)
-function, where we specify the `condition` parameter.
+needs the column of the condition, the column of the patient (`subject`)
+and a radius. It accepts a `SpatialExperiment`, a `SingleCellExperiment`
+or a `data.frame` with one row per cell. By default it looks for columns
+called `imageID` and `cellType`, which we set above. The coordinates of
+a `SpatialExperiment` are taken from
+[`spatialCoords()`](https://rdrr.io/pkg/SpatialExperiment/man/SpatialExperiment-methods.html).
 
-In this example, we want to see whether or not neutrophils (`to`) tend
-to be found around CD8 T cells (`from`) in compartmentalised tumours
-compared to cold tumours. Given that there are 3 conditions, we can
-specify the desired conditions by setting the order of our `condition`
-factor. `spicy` will choose the first level of the factor as the base
-condition and the second level as the comparison condition. `spicy` will
-also naturally coerce the `condition` column into a factor if it is not
-already a factor. The column containing cell type annotations can be
-specified using the `cellType` argument. By default, `spicy` uses the
-column named `cellType` in the `SpatialExperiment` object.
+**Choosing the radius.** Choose it before looking at the results, from
+the scale at which you expect cells to interact: 10 to 25 µm for
+contact, 50 to 100 µm for a shared neighbourhood. Here we use 25 µm,
+about two to three cell diameters. If you are unsure, give several radii
+(see [Which radius?](#which-radius)).
 
 ``` r
-spicyTestPair <- spicy(
-  kerenSPE,
-  condition = "tumour_type",
-  from = "CD8_T_cell",
-  to = "Neutrophils"
-)
 
-topPairs(spicyTestPair)
-#>                         intercept coefficient      p.value   adj.pvalue
-#> CD8_T_cell__Neutrophils  -109.081    112.0185 2.166646e-05 2.166646e-05
-#>                               from          to
-#> CD8_T_cell__Neutrophils CD8_T_cell Neutrophils
+res <- spicy(spe, condition = "ER.Status", subject = "metabricId", r = 25)
+res
+#> spicyR (cell-level test): 484 pairs, pos vs neg, r = 25
+#> Units: 456 patients (neg 83, pos 373) with 456 images
+#> 13 pairs are not tested (p_value NA: no variation, a condition with no informative patient, one with too few effective patients, or too few degrees of freedom)
+#> BH-adjusted p < 0.05: 37 pairs
+#> See topPairs(). To cite the test: citation("spicyR").
 ```
 
-We obtain a `spicy` object which details the results of the modelling
-performed. The
+All 484 ordered pairs of cell types are tested, in a few seconds on one
+core; run time and memory grow roughly in proportion to the number of
+cells and to the radius.
 [`topPairs()`](https://sydneybiox.github.io/spicyR/reference/topPairs.md)
-function can be used to obtain the associated coefficients and p-value.
-
-As the `coefficient` in `spicyTestPair` is positive, we find that
-neutrophils are significantly more likely to be found near CD8 T cells
-in the compartmentalised tumours group compared to the cold tumour
-group.
-
-### Test for change in localisation for all pairwise cell combinations
-
-We can perform what we did above for all pairwise combinations of cell
-types by excluding the `from` and `to` parameters in
-[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md).
+lists the most significant. `excess_ref` and `excess_comp` are the
+average effect in ER− and in ER+ patients, as a fraction of the `to`
+cells, and `excess_difference` is their difference (ER+ minus ER−).
+P-values are adjusted across all pairs by the Benjamini–Hochberg method.
 
 ``` r
-spicyTest <- spicy(
-  kerenSPE,
-  condition = "tumour_type"
-)
 
-topPairs(spicyTest)
-#>                             intercept coefficient      p.value   adj.pvalue
-#> Macrophages__dn_T_CD3       56.446064   -50.08474 1.080273e-07 3.035568e-05
-#> dn_T_CD3__Macrophages       54.987151   -48.38664 2.194018e-07 3.082595e-05
-#> Macrophages__DC_or_Mono     73.239404   -59.90361 5.224660e-06 4.893765e-04
-#> DC_or_Mono__Macrophages     71.777087   -58.46833 7.431172e-06 5.220399e-04
-#> dn_T_CD3__dn_T_CD3         -63.786032   100.61010 2.878804e-05 1.208706e-03
-#> Neutrophils__dn_T_CD3      -63.141840    69.64356 2.891872e-05 1.208706e-03
-#> dn_T_CD3__Neutrophils      -63.133725    70.15508 3.011012e-05 1.208706e-03
-#> DC__Macrophages             96.893239   -92.55112 1.801300e-04 5.758129e-03
-#> Macrophages__DC             96.896215   -93.25194 1.844241e-04 5.758129e-03
-#> CD4_T_cell__Keratin_Tumour  -4.845037   -22.14995 2.834659e-04 7.409016e-03
-#>                                   from             to
-#> Macrophages__dn_T_CD3      Macrophages       dn_T_CD3
-#> dn_T_CD3__Macrophages         dn_T_CD3    Macrophages
-#> Macrophages__DC_or_Mono    Macrophages     DC_or_Mono
-#> DC_or_Mono__Macrophages     DC_or_Mono    Macrophages
-#> dn_T_CD3__dn_T_CD3            dn_T_CD3       dn_T_CD3
-#> Neutrophils__dn_T_CD3      Neutrophils       dn_T_CD3
-#> dn_T_CD3__Neutrophils         dn_T_CD3    Neutrophils
-#> DC__Macrophages                     DC    Macrophages
-#> Macrophages__DC            Macrophages             DC
-#> CD4_T_cell__Keratin_Tumour  CD4_T_cell Keratin_Tumour
+topPairs(res, n = 8)
+#>                                            from                     to
+#> HR+ CK7-__HR+ CK7- Ki67+               HR+ CK7-         HR+ CK7- Ki67+
+#> HR+ CK7-__HR- CK7-                     HR+ CK7-               HR- CK7-
+#> HR+ CK7-__HR- CK7+                     HR+ CK7-               HR- CK7+
+#> HR+ CK7-__HR+ CK7-                     HR+ CK7-               HR+ CK7-
+#> HR+ CK7- Ki67+__HR- CK7+         HR+ CK7- Ki67+               HR- CK7+
+#> HR+ CK7-__HR+ CK7- Slug+               HR+ CK7-         HR+ CK7- Slug+
+#> HR- CK7+__HR+ CK7- Ki67+               HR- CK7+         HR+ CK7- Ki67+
+#> HR+ CK7-__Macrophages Vim+ Slug+       HR+ CK7- Macrophages Vim+ Slug+
+#>                                  excess_ref excess_comp excess_difference
+#> HR+ CK7-__HR+ CK7- Ki67+         0.08816437  0.63977063         0.5516063
+#> HR+ CK7-__HR- CK7-               0.08717957  0.42661842         0.3394389
+#> HR+ CK7-__HR- CK7+               0.10713337  0.49640085         0.3892675
+#> HR+ CK7-__HR+ CK7-               0.24542959  0.55082550         0.3053959
+#> HR+ CK7- Ki67+__HR- CK7+         0.24029870  0.02524918        -0.2150495
+#> HR+ CK7-__HR+ CK7- Slug+         0.05632972  0.55049941         0.4941697
+#> HR- CK7+__HR+ CK7- Ki67+         0.42114341  0.08618614        -0.3349573
+#> HR+ CK7-__Macrophages Vim+ Slug+ 0.05321105  0.36643911         0.3132281
+#>                                       p_value        p_adj
+#> HR+ CK7-__HR+ CK7- Ki67+         1.800507e-33 8.480387e-31
+#> HR+ CK7-__HR- CK7-               1.308327e-17 3.081110e-15
+#> HR+ CK7-__HR- CK7+               1.575977e-16 2.474283e-14
+#> HR+ CK7-__HR+ CK7-               4.787660e-12 5.637469e-10
+#> HR+ CK7- Ki67+__HR- CK7+         2.095919e-10 1.894049e-08
+#> HR+ CK7-__HR+ CK7- Slug+         2.412802e-10 1.894049e-08
+#> HR- CK7+__HR+ CK7- Ki67+         8.088012e-10 5.442076e-08
+#> HR+ CK7-__Macrophages Vim+ Slug+ 1.093398e-08 6.437380e-07
 ```
 
-Again, we obtain a `spicy` object which outlines the result of the
-linear models performed for each pairwise combination of cell types.
+Most of these pairs have `HR+ CK7-` tumour cells as the `from` or the
+`to` type, the most significant as the `from` type; we come back to them
+in [Tissue compartments](#tissue-compartments).
 
-We can also examine the L-function metrics of individual images by using
-the convenient
-[`bind()`](https://sydneybiox.github.io/spicyR/reference/bind.md)
-function on our `spicyTest` results object.
+`topPairs(res, n = NULL)` lists every pair, and `from` and `to` choose
+pairs. Its columns:
 
-``` r
-bind(spicyTest)[1:5, 1:5]
-#>   imageID         condition Keratin_Tumour__Keratin_Tumour
-#> 1       1             mixed                      -2.300602
-#> 2       2             mixed                      -1.989699
-#> 3       3 compartmentalised                      11.373530
-#> 4       4 compartmentalised                      33.931133
-#> 5       5 compartmentalised                      17.922818
-#>   dn_T_CD3__Keratin_Tumour B_cell__Keratin_Tumour
-#> 1                -5.298543             -20.827279
-#> 2               -16.020022               3.025815
-#> 3               -21.857447             -24.962913
-#> 4               -36.438476             -40.470221
-#> 5               -20.816783             -38.138076
-```
+| Column | Meaning |
+|----|----|
+| `excess_ref`, `excess_comp` | average effect in the reference group (ER−) and the comparison group (ER+) |
+| `excess_difference` | their difference |
+| `p_value`, `p_adj` | p-value (NA where the pair is not tested), and Benjamini–Hochberg adjusted p-value across all pairs |
+| `<covariate>_effect`, `<covariate>_p_value` | with covariates, the effect of each covariate and its p-value |
 
-The results can be represented as a bubble plot using the
+With more than two groups there is one row per pair and group, each
+compared with the reference group, in a column `level`.
+
+## Seeing every pair at once
+
 [`signifPlot()`](https://sydneybiox.github.io/spicyR/reference/signifPlot.md)
-function.
+shows the whole study. Read rows as `from` and columns as `to`. Each
+circle is a pair: the left half is coloured by the effect in ER− tumours
+and the right half by the effect in ER+ tumours (red: more `to` cells
+next to `from` cells than chance, blue: fewer), the size reflects the
+p-value, and a black ring marks a BH-adjusted p-value below 0.05.
 
 ``` r
-signifPlot(
-  spicyTest,
-  breaks = c(-3, 3, 1),
-  marksToPlot = c("Macrophages", "DC_or_Mono", "dn_T_CD3", "Neutrophils",
-                  "CD8_T_cell", "Keratin_Tumour")
-)
+
+signifPlot(res, fdr = TRUE, breaks = c(-0.5, 0.5, 0.1))
 ```
 
-![](spicyR_files/figure-html/unnamed-chunk-8-1.png)
+![](spicyR_files/figure-html/signif-plot-1.png)
 
-Here, we can observe that the most significant relationships occur
-between macrophages and double negative CD3 T cells, suggesting that the
-two cell types are far more dispersed in compartmentalised tumours
-compared to cold tumours.
+## Looking at one pair
 
-To examine a specific cell type-cell type relationship in more detail,
-we can use `spicyBoxplot()` and specify either `from = "Macrophages"`
-and `to = "dn_T_CD3"` or `rank = 1`.
+We focus on an immune pair, T cells → `HR- Ki67+`: are proliferating
+hormone-receptor-negative tumour cells placed near T cells? Its effect
+is the extra fraction of these tumour cells with a T cell within 25 µm.
 
 ``` r
-spicyBoxPlot(results = spicyTest, 
-             # from = "Macrophages",
-             # to = "dn_T_CD3"
-             rank = 1)
+
+onePair <- topPairs(res, from = "T cells", to = "HR- Ki67+")
+onePair
+#>                       from        to excess_ref excess_comp excess_difference
+#> T cells__HR- Ki67+ T cells HR- Ki67+ 0.02863777   0.1434333         0.1147955
+#>                        p_value      p_adj
+#> T cells__HR- Ki67+ 0.001888506 0.02964955
 ```
 
-![](spicyR_files/figure-html/unnamed-chunk-9-1.png)
+In ER− tumours these tumour cells have a T cell nearby barely more often
+than chance would give (0.03). In ER+ tumours the effect is 0.14, as if
+about one in 7 of them had been placed next to T cells.
 
-## Linear modelling for custom metrics
-
-`spicyR` can also be applied to custom distance or abundance metrics. A
-kNN interactions graph can be generated with the function
-`buildSpatialGraph` from the `imcRtools` package. This generates a
-`colPairs` object inside of the `SpatialExperiment` object.
-
-`spicyR` provides the function `convPairs` for converting a `colPairs`
-object into an abundance matrix by calculating the average number of
-nearby cells types for every cell type for a given `k`. For example, if
-there exists on average 5 neutrophils for every macrophage in image 1,
-the column `Neutrophil__Macrophage` would have a value of 5 for image 1.
+[`spicyBoxPlot()`](https://sydneybiox.github.io/spicyR/reference/spicyBoxPlot.md)
+shows the effect in each image (here one image per patient), with a
+point per image behind each box. Points are sized by how much the image
+contributes to the test.
 
 ``` r
-kerenSPE <- imcRtools::buildSpatialGraph(kerenSPE, 
-                                         img_id = "imageID", 
-                                         type = "knn", k = 20,
-                                        coords = c("x", "y"))
 
-pairAbundances <- convPairs(kerenSPE,
-                  colPair = "knn_interaction_graph")
-
-head(pairAbundances["B_cell__B_cell"])
-#>    B_cell__B_cell
-#> 1      12.7349608
-#> 10      0.2777778
-#> 11      0.0000000
-#> 12      1.3333333
-#> 13      1.2200957
-#> 14      0.0000000
+spicyBoxPlot(res, from = "T cells", to = "HR- Ki67+")
 ```
 
-The custom distance or abundance metrics can then be included in the
-analysis with the `alternateResult` parameter. The `Statial` package
-contains other custom distance metrics which can be used with `spicy`.
+![](spicyR_files/figure-html/box-plot-1.png)
+
+With `interactive = TRUE` the plot is a plotly widget: hover over a
+point to see which image it is. (It is shown on the [package
+website](https://sydneybiox.github.io/spicyR/dev/articles/spicyR.html);
+it is left out of the vignette installed with the package to keep it
+small.)
 
 ``` r
-spicyTestColPairs <- spicy(
-  kerenSPE,
-  condition = "tumour_type",
-  alternateResult = pairAbundances,
-  weights = FALSE
-)
 
-topPairs(spicyTestColPairs)
-#>                            intercept coefficient     p.value adj.pvalue
-#> CD8_T_cell__Neutrophils  0.833333333  -0.7592968 0.002645466  0.3291833
-#> B_cell__Tumour           0.001937984   0.2602822 0.004872664  0.3291833
-#> Other_Immune__NK         0.012698413   0.2612881 0.005673068  0.3291833
-#> Unidentified__CD8_T_cell 0.106626794   0.6387339 0.005906526  0.3291833
-#> dn_T_CD3__NK             0.004242424   0.2148797 0.006317829  0.3291833
-#> CD4_T_cell__Neutrophils  0.036213602   0.2947696 0.007902670  0.3291833
-#> Tregs__CD4_T_cell        0.128876212   0.5726201 0.010207087  0.3291833
-#> Endothelial__DC          0.008771930   0.3008523 0.011189533  0.3291833
-#> Tumour__Neutrophils      0.021638939   0.2529045 0.011388850  0.3291833
-#> Mesenchymal__Neutrophils 0.004504505   0.2494301 0.012761315  0.3291833
-#>                                  from          to
-#> CD8_T_cell__Neutrophils    CD8_T_cell Neutrophils
-#> B_cell__Tumour                 B_cell      Tumour
-#> Other_Immune__NK         Other_Immune          NK
-#> Unidentified__CD8_T_cell Unidentified  CD8_T_cell
-#> dn_T_CD3__NK                 dn_T_CD3          NK
-#> CD4_T_cell__Neutrophils    CD4_T_cell Neutrophils
-#> Tregs__CD4_T_cell               Tregs  CD4_T_cell
-#> Endothelial__DC           Endothelial          DC
-#> Tumour__Neutrophils            Tumour Neutrophils
-#> Mesenchymal__Neutrophils  Mesenchymal Neutrophils
+spicyBoxPlot(res, from = "T cells", to = "HR- Ki67+", interactive = TRUE)
+```
+
+This is an association in one cohort; it does not show that T cells
+attract the tumour cells, or the reverse.
+
+[`bind()`](https://sydneybiox.github.io/spicyR/reference/bind.md)
+returns the per-image values as a table, for your own plots or models.
+Images without any `HR- Ki67+` cells carry no information about the pair
+(`NA`).
+
+``` r
+
+head(bind(res, from = "T cells", to = "HR- Ki67+"))
+#>                   imageID condition subject      effect      weight
+#> MB0000_1_527 MB0000_1_527       pos MB-0000          NA          NA
+#> MB0002_1_345 MB0002_1_345       pos MB-0002 -0.01092896 0.006077676
+#> MB0005_1_211 MB0005_1_211       pos MB-0005 -0.01305970 0.006217612
+#> MB0010_1_420 MB0010_1_420       pos MB-0010  0.25661632 0.006037744
+#> MB0013_1_371 MB0013_1_371       pos MB-0013          NA          NA
+#> MB0014_1_326 MB0014_1_326       pos MB-0014  0.48000000 0.002896395
+```
+
+## Looking at the images
+
+[`plotImage()`](https://sydneybiox.github.io/spicyR/reference/plotImage.md)
+shows images: the density of all cells in blue, the `from` cells in gold
+and the `to` cells in dark red. With `r`, it draws the circle around
+each `to` cell inside which spicyR looks for `from` cells. We look at
+three images found with the interactive box plot.
+[`bind()`](https://sydneybiox.github.io/spicyR/reference/bind.md) has
+their effects and weights, with the images as row names.
+
+``` r
+
+examples <- c("MB0150_1_155", "MB0132_1_533", "MB0244_1_519")
+ex <- bind(res, from = "T cells", to = "HR- Ki67+")[examples, ]
+ex
+#>                   imageID condition subject      effect      weight
+#> MB0150_1_155 MB0150_1_155       pos MB-0150  0.67741935 0.006093785
+#> MB0132_1_533 MB0132_1_533       neg MB-0132 -0.07907636 0.017521404
+#> MB0244_1_519 MB0244_1_519       pos MB-0244  1.00000000 0.001109917
 ```
 
 ``` r
-signifPlot(
-  spicyTestColPairs,
-  breaks = c(-3, 3, 1),
-  marksToPlot = c("Macrophages", "dn_T_CD3", "CD4_T_cell", 
-                  "B_cell", "DC_or_Mono", "Neutrophils", "CD8_T_cell")
-)
+
+plotImage(spe, examples, from = "T cells", to = "HR- Ki67+", r = 25)
 ```
 
-![](spicyR_files/figure-html/unnamed-chunk-12-1.png)
+![](spicyR_files/figure-html/example-images-plot-1.png)
 
-## Performing survival analysis
+In the ER+ image on the left, the T cells run along the band of tumour
+cells at the bottom: an effect of 0.68, as if that fraction of the
+tumour cells had been placed next to T cells. In the ER− image in the
+middle, the T cells are concentrated top left, apart from most of the
+tumour cells, and slightly fewer tumour cells have a T cell nearby than
+chance would give (-0.08). The ER+ image on the right reaches the
+largest possible value, 1, but only because its two tumour cells both
+happen to sit in a cluster of T cells.
 
-`spicy` can also be used to perform survival analysis to asses whether
-changes in co-localisation between cell types are associated with
-survival probability. `spicy` requires the `SingleCellExperiment` object
-being used to contain a column called `survival` as a `Surv` object.
+**Point size matters.** The right-hand image sits at the top of the box
+plot, but its weight is close to zero: an effect estimated from two
+cells says little. Weights also level off. Once an image has a few dozen
+`to` cells, more cells add little, because the differences between
+patients outweigh the noise within an image.
+
+## Tissue compartments
+
+Many of the most significant pairs, the first among them, have
+`HR+ CK7-` tumour cells as the `from` type. These cells make up about a
+quarter of the cells in a typical ER+ core and almost none in ER− cores.
+In ER+ tumours they make up much of the tumour tissue and the other
+tumour cells sit among them, so far more of those cells have an
+`HR+ CK7-` cell nearby than if they had been placed at random among all
+the other cells, stroma included.
 
 ``` r
-kerenSPE$event = 1 - kerenSPE$Censored
-kerenSPE$survival = Surv(kerenSPE$`Survival_days_capped*`, kerenSPE$event)
+
+topPairs(res, from = "HR+ CK7-", n = 6)
+#>                                      from                     to excess_ref
+#> HR+ CK7-__HR+ CK7- Ki67+         HR+ CK7-         HR+ CK7- Ki67+ 0.08816437
+#> HR+ CK7-__HR- CK7-               HR+ CK7-               HR- CK7- 0.08717957
+#> HR+ CK7-__HR- CK7+               HR+ CK7-               HR- CK7+ 0.10713337
+#> HR+ CK7-__HR+ CK7-               HR+ CK7-               HR+ CK7- 0.24542959
+#> HR+ CK7-__HR+ CK7- Slug+         HR+ CK7-         HR+ CK7- Slug+ 0.05632972
+#> HR+ CK7-__Macrophages Vim+ Slug+ HR+ CK7- Macrophages Vim+ Slug+ 0.05321105
+#>                                  excess_comp excess_difference      p_value
+#> HR+ CK7-__HR+ CK7- Ki67+           0.6397706         0.5516063 1.800507e-33
+#> HR+ CK7-__HR- CK7-                 0.4266184         0.3394389 1.308327e-17
+#> HR+ CK7-__HR- CK7+                 0.4964008         0.3892675 1.575977e-16
+#> HR+ CK7-__HR+ CK7-                 0.5508255         0.3053959 4.787660e-12
+#> HR+ CK7-__HR+ CK7- Slug+           0.5504994         0.4941697 2.412802e-10
+#> HR+ CK7-__Macrophages Vim+ Slug+   0.3664391         0.3132281 1.093398e-08
+#>                                         p_adj
+#> HR+ CK7-__HR+ CK7- Ki67+         8.480387e-31
+#> HR+ CK7-__HR- CK7-               3.081110e-15
+#> HR+ CK7-__HR- CK7+               2.474283e-14
+#> HR+ CK7-__HR+ CK7-               5.637469e-10
+#> HR+ CK7-__HR+ CK7- Slug+         1.894049e-08
+#> HR+ CK7-__Macrophages Vim+ Slug+ 6.437380e-07
+ki67 <- topPairs(res, from = "HR+ CK7-", to = "HR+ CK7- Ki67+")
 ```
 
-We can then perform survival analysis using the `spicy` function by
-specifying `condition = "survival"`. We can then access the
-corresponding coefficients and p-values by accessing the
-`survivalResults` slot in the `spicy` results object.
+In ER+ tumours the effect for proliferating `HR+ CK7- Ki67+` cells is
+0.64, against 0.09 in ER− tumours, while fibroblasts and T cells are
+placed away from `HR+ CK7-` cells (where `HR+ CK7-` cells are rare, as
+in ER− cores, an effect cannot fall far below zero). These are real
+differences in arrangement, but they describe the structure of the
+tissue (tumour cells sit with tumour cells) more than an interaction
+between particular cell types.
+
+To ask about arrangement within a compartment, for example whether
+proliferating tumour cells sit closer to `HR+ CK7-` cells than other
+tumour cells do, compare with random labelling among the tumour cells
+only. The Kontextual test in the *Statial* package does this.
+
+## Extra fraction or count?
+
+By default spicyR asks whether each `to` cell has a `from` cell nearby.
+With `effect = "count"` it asks how many: the effect is then the number
+of extra `from` cells within the radius of each `to` cell.
 
 ``` r
-# Running survival analysis
-spicySurvival = spicy(kerenSPE,
-                      condition = "survival")
 
-# top 10 significant pairs
-head(spicySurvival$survivalResults, 10)
-#> # A tibble: 10 × 4
-#>    test                       coef se.coef    p.value
-#>    <chr>                     <dbl>   <dbl>      <dbl>
-#>  1 Other_Immune__Tregs     0.0236  0.00866 0.00000893
-#>  2 CD4_T_cell__Tregs       0.0177  0.00685 0.0000124 
-#>  3 Tregs__Other_Immune     0.0237  0.00873 0.0000126 
-#>  4 Tregs__CD4_T_cell       0.0171  0.00676 0.0000285 
-#>  5 CD8_T_cell__CD8_T_cell  0.00605 0.00272 0.000332  
-#>  6 Tumour__CD8_T_cell     -0.0305  0.0114  0.000617  
-#>  7 CD8_T_cell__Tumour     -0.0305  0.0116  0.000721  
-#>  8 CD4_T_cell__dn_T_CD3    0.00845 0.00353 0.000794  
-#>  9 dn_T_CD3__CD4_T_cell    0.00840 0.00353 0.000937  
-#> 10 DC__Other_Immune       -0.0289  0.0123  0.00103
+resCount <- spicy(spe, condition = "ER.Status", subject = "metabricId", r = 25, effect = "count")
+onePairCount <- topPairs(resCount, from = "T cells", to = "HR- Ki67+")
+onePairCount
+#>                       from        to excess_ref excess_comp excess_difference
+#> T cells__HR- Ki67+ T cells HR- Ki67+ 0.04385209    0.291235          0.247383
+#>                        p_value      p_adj
+#> T cells__HR- Ki67+ 0.001748359 0.02347342
 ```
 
-## Accounting for tissue inhomogeneity
+In ER+ tumours each proliferating tumour cell has about 0.29 extra T
+cells within 25 µm, against 0.04 in ER− tumours. The count also reflects
+how many T cells surround each tumour cell, but it grows with how
+tightly the `from` cells are packed: if T cells form denser clusters in
+one group, each tumour cell next to a cluster counts more T cells. The
+default effect counts each tumour cell once, however many T cells are
+beside it, so denser clusters do not inflate it.
 
-The `spicy` function can also account for tissue inhomogeneity to avoid
-false positives or negatives. This can be done by setting the `sigma =`
-parameter within the spicy function. By default, `sigma` is set to
-`NULL`, and `spicy` assumes a homogeneous tissue structure.
+Use the default when your question is whether `to` cells are placed next
+to `from` cells. Use `effect = "count"` when the number of `from` cells
+around each `to` cell is the question, keeping in mind that it also
+rises when the `from` cells are packed more tightly.
+`adjustAbundance = TRUE` adds the log share of the `from` type in each
+image to the model, so that groups are compared at the same abundance;
+it does not account for how tightly the `from` cells are packed, and
+when that share differs strongly between groups, as for `HR+ CK7-` here,
+it leaves little power.
 
-For example, when we examine the L-function for
-`Keratin_Tumour__Neutrophils` when `sigma = NULL` and `Rs = 100`, the
-value is positive, indicating attraction between the two cell types.
+## Patients with several images
+
+Each METABRIC patient has one core. When patients contribute several
+images, give the patient column as `subject`: the images of each patient
+are combined, and patients remain the units of the test. The package’s
+`diabetesData` has 10 images from each of 12 pancreas donors (Damond et
+al. 2019); here we compare the 4 donors at the onset of type 1 diabetes
+with the 4 non-diabetic donors.
 
 ``` r
-# filter SPE object to obtain image 24 data
-kerenSubset = kerenSPE[, colData(kerenSPE)$imageID == "24"]
 
-pairwiseAssoc = getPairwise(kerenSubset, 
-                            sigma = NULL, 
-                            Rs = 100) |>
-  as.data.frame()
-
-pairwiseAssoc[["Keratin_Tumour__Neutrophils"]]
-#> [1] 10.88892
+data("diabetesData")
+diabetes <- diabetesData[, diabetesData$stage %in% c("Non-diabetic", "Onset")]
+resDonors <- spicy(diabetes, condition = "stage", subject = "case", r = 50)
+resDonors
+#> spicyR (cell-level test): 256 pairs, Onset vs Non-diabetic, r = 50
+#> Units: 8 patients (Non-diabetic 4, Onset 4) with 80 images
+#> 73 pairs are not tested (p_value NA: no variation, a condition with no informative patient, one with too few effective patients, or too few degrees of freedom)
+#> BH-adjusted p < 0.05: 0 pairs
+#> See topPairs(). To cite the test: citation("spicyR").
 ```
 
-When we specify `sigma = 20` and re-calculate the L-function, it
-indicates that there is no relationship between `Keratin_Tumour` and
-`Neutrophils`, i.e., there is no major attraction or dispersion, as it
-now takes into account tissue inhomogeneity.
+No pair is significant with the 8 donors as the units. Leaving out
+`subject` treats each of the 80 images as a separate patient:
 
 ``` r
-pairwiseAssoc = getPairwise(kerenSubset, 
-                            sigma = 20, 
-                            Rs = 100) |>
-  as.data.frame()
 
-pairwiseAssoc[["Keratin_Tumour__Neutrophils"]]
-#> [1] 0.9024836
+resImages <- spicy(diabetes, condition = "stage", r = 50)
+resImages
+#> spicyR (cell-level test): 256 pairs, Onset vs Non-diabetic, r = 50
+#> Units: 80 images (Non-diabetic 40, Onset 40); no subject given: each image is a patient
+#> 68 pairs are not tested (p_value NA: no variation, a condition with no informative patient, one with too few effective patients, or too few degrees of freedom)
+#> BH-adjusted p < 0.05: 5 pairs
+#> See topPairs(). To cite the test: citation("spicyR").
 ```
 
-We can use the `plotImage` function to plot any pair of cell types for a
-specific image and visually inspect cellular relationships.
+Treating every image as an independent patient overstates the evidence:
+images from one donor are alike, and here it turns up 5 pairs that the
+donors do not support. Always give `subject` when patients have several
+images.
+
+## Adjusting for clinical covariates
+
+Covariates measured per patient or per image are added with
+`covariates`. Here we also adjust the ER comparison for age at diagnosis
+and tumour grade.
 
 ``` r
-plotImage(kerenSPE, "24", from = "Keratin_Tumour", to = "Neutrophils")
+
+spe$Grade <- factor(spe$Grade)
+resCov <- spicy(spe, condition = "ER.Status", subject = "metabricId", r = 25,
+                covariates = c("Age.At.Diagnosis", "Grade"))
+resCov
+#> spicyR (cell-level test): 484 pairs, pos vs neg, r = 25
+#> Units: 456 patients (neg 83, pos 373) with 456 images
+#> Adjusted for: covariates (unadjusted test in the unadjusted_* columns)
+#> 50 pairs could not be adjusted and are reported unadjusted (see adjusted_for)
+#> 1 pairs have a condition with no informative patient (adjusted_for "none (no_information)") and are not tested
+#> 5 pairs have a condition with too few effective patients (adjusted_for "none (few_effective_units)") and are not tested
+#> BH-adjusted p < 0.05: 25 pairs (37 without adjustment)
+#> See topPairs(). To cite the test: citation("spicyR").
 ```
 
-![](spicyR_files/figure-html/unnamed-chunk-17-1.png)
-
-Plotting image 24 shows that the supposed co-localisation occurs due to
-the dense cluster of cells near the bottom of the image.
-
-## Mixed effects modelling
-
-`spicyR` supports mixed effects modelling when multiple images are
-obtained for each subject. In this case, `subject` is treated as a
-random effect and `condition` is treated as a fixed effect. To perform
-mixed effects modelling, we can specify the `subject` parameter in the
-`spicy` function.
+The main columns (`excess_difference`, `p_value`, `p_adj`) are now the
+ER comparison adjusted for age and grade. Each covariate also has its
+own effect and p-value. A factor has one per level after the first:
+`Grade2` and `Grade3` compare grades 2 and 3 with grade 1.
 
 ``` r
-spicyMixedTest <- spicy(
-  diabetesData,
-  condition = "stage",
-  subject = "case"
-)
+
+covPair <- topPairs(resCov, from = "T cells", to = "HR- Ki67+")
+covPair
+#>                       from        to excess_ref excess_comp excess_difference
+#> T cells__HR- Ki67+ T cells HR- Ki67+ 0.03084789   0.1444961         0.1136482
+#>                       p_value      p_adj Age.At.Diagnosis_effect
+#> T cells__HR- Ki67+ 0.00136956 0.03583682             0.001465371
+#>                    Age.At.Diagnosis_p_value Grade2_effect Grade2_p_value
+#> T cells__HR- Ki67+               0.09498925   -0.04769688      0.5794419
+#>                    Grade3_effect Grade3_p_value
+#> T cells__HR- Ki67+   -0.04183543      0.6239747
 ```
 
-## References
+The difference between ER+ and ER− patients is much the same after
+adjusting for age and grade, and neither has a clear effect of its own
+on this pair. Patients with a missing covariate are left out of the
+adjusted test.
+
+A pair that cannot be adjusted, for example because its cell types
+appear in images of only one grade, is reported unadjusted. The printed
+summary above counts these pairs.
+
+Restricting `from` and `to` does not change the results for the pairs
+that are tested.
+
+## Which radius?
+
+The choice of radius determines which relationship is tested. A radius
+of one or two cell diameters asks whether two cell types touch, a larger
+one whether they share a neighbourhood. When you know the relationship
+you are looking for, choose the radius for it and test that one radius.
+When the scale is unknown, give several radii and spicyR tests them
+together by the largest of their test statistics, accounting for the
+strong correlation between neighbouring radii. By default the p-value is
+the bound of Davies (1987) on that maximum, which is fast for any number
+of radii and slightly conservative; `combine = "maxT"` computes the
+exact max-T p-value instead, and `combine = "cauchy"` uses the Cauchy
+combination of Liu and Xie (2020). About four radii spanning the range
+of interest, none below about one cell diameter, are enough:
+neighbouring radii are highly correlated, so many closely spaced radii
+add little information and cost some power.
 
 ``` r
+
+resR <- spicy(spe, condition = "ER.Status", subject = "metabricId", r = c(10, 25, 50, 75))
+topPairs(resR, from = c("T cells", "B cells"), to = "HR- Ki67+")
+#>                       from        to  r  excess_ref excess_comp
+#> T cells__HR- Ki67+ T cells HR- Ki67+ 10 -0.22433417   0.9452872
+#> B cells__HR- Ki67+ B cells HR- Ki67+ 50 -0.07222817   0.3471500
+#>                    excess_difference      p_value        p_adj
+#> T cells__HR- Ki67+         1.1696214 1.909727e-08 1.155385e-06
+#> B cells__HR- Ki67+         0.4193782 8.325857e-03 9.594560e-02
+```
+
+`r` is the radius with the strongest evidence, and `p_value` the
+combined p-value over all radii.
+[`radiusPlot()`](https://sydneybiox.github.io/spicyR/reference/radiusPlot.md)
+shows the evidence at each radius.
+
+The effect depends on the radius: at a larger radius more cells have a
+`from` cell nearby by chance, and the effect describes placement at that
+scale. Where most cells have a `from` cell nearby by chance, there is
+little room for an effect and it is noisy. Compare p-values across radii
+rather than the size of the effect. The effect at the chosen radius is a
+little optimistic, because that radius was picked for its strength.
+
+``` r
+
+radiusPlot(resR, from = c("T cells", "B cells"), to = "HR- Ki67+")
+```
+
+![](spicyR_files/figure-html/radii-plot-1.png)
+
+## Is co-localisation associated with survival?
+
+With a `Surv` column as the condition, spicyR asks whether a patient’s
+effect is associated with their outcome. Here we use relapse-free
+survival, adjusting for age.
+
+``` r
+
+spe$RFS <- Surv(spe$timeRFS, spe$eventRFS)
+resS <- spicy(spe, condition = "RFS", subject = "metabricId", r = 25, covariates = "Age.At.Diagnosis")
+resS
+#> spicyR (cell-level test): 484 pairs, association with survival, r = 25
+#> Units: 456 patients with 456 images
+#> Adjusted for: covariates
+#> 2 pairs are not tested (p_value NA; see not_tested)
+#> BH-adjusted p < 0.05: 3 pairs
+#> See topPairs(). To cite the test: citation("spicyR").
+topPairs(resS, n = 6)
+#>                                                             from
+#> HR+ CK7-__HR- CK7+                                      HR+ CK7-
+#> HR+ CK7-__HR+ CK7- Ki67+                                HR+ CK7-
+#> HRlow CKlow__HR- CK7+                                HRlow CKlow
+#> Macrophages Vim+ CD45low__Myoepithelial Macrophages Vim+ CD45low
+#> HR- CK7+__HRlow CKlow                                   HR- CK7+
+#> Myoepithelial__Macrophages Vim+ CD45low            Myoepithelial
+#>                                                               to
+#> HR+ CK7-__HR- CK7+                                      HR- CK7+
+#> HR+ CK7-__HR+ CK7- Ki67+                          HR+ CK7- Ki67+
+#> HRlow CKlow__HR- CK7+                                   HR- CK7+
+#> Macrophages Vim+ CD45low__Myoepithelial            Myoepithelial
+#> HR- CK7+__HRlow CKlow                                HRlow CKlow
+#> Myoepithelial__Macrophages Vim+ CD45low Macrophages Vim+ CD45low
+#>                                         hazard_ratio_sd      p_value      p_adj
+#> HR+ CK7-__HR- CK7+                            0.6226731 1.139636e-05 0.00493769
+#> HR+ CK7-__HR+ CK7- Ki67+                      0.6570080 2.048834e-05 0.00493769
+#> HRlow CKlow__HR- CK7+                         0.6294801 1.374187e-04 0.02207860
+#> Macrophages Vim+ CD45low__Myoepithelial       0.6380160 9.516809e-04 0.09986150
+#> HR- CK7+__HRlow CKlow                         0.7032355 1.086715e-03 0.09986150
+#> Myoepithelial__Macrophages Vim+ CD45low       0.6531812 1.243089e-03 0.09986150
+```
+
+The p-value comes from a score test that relates each patient’s effect
+to their outcome. `hazard_ratio_sd` is the hazard ratio for a one
+standard deviation higher effect, from a Cox model; below one, patients
+with a higher effect had a lower risk of relapse. It is missing when the
+effect barely varies between patients.
+
+3 pairs are significant after adjusting for multiple testing. The two
+strongest have `HR+ CK7-` tumour cells as the `from` type: patients in
+whom more of the other tumour cells sat next to `HR+ CK7-` cells
+relapsed later. These cells are typical of ER+ tumours, and ER status is
+itself related to relapse, so we add it to the covariates.
+
+``` r
+
+resSER <- spicy(spe, condition = "RFS", subject = "metabricId", r = 25, covariates = c("Age.At.Diagnosis", "ER.Status"))
+resSER
+#> spicyR (cell-level test): 484 pairs, association with survival, r = 25
+#> Units: 456 patients with 456 images
+#> Adjusted for: covariates
+#> 6 pairs are not tested (p_value NA; see not_tested)
+#> BH-adjusted p < 0.05: 0 pairs
+#> See topPairs(). To cite the test: citation("spicyR").
+```
+
+No pair remains significant: these pairs say little about relapse beyond
+the tumour’s ER status.
+
+## A check you can run
+
+A test should give few significant results when there is nothing to
+find. Shuffling the ER labels across patients removes any real
+difference, so about 5% of pairs should then have p \< 0.05, and about
+1% p \< 0.01.
+[`calibrationCheck()`](https://sydneybiox.github.io/spicyR/reference/calibrationCheck.md)
+shuffles the condition and runs
+[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md) with
+the same arguments, ten times by default.
+[`summary()`](https://rdrr.io/r/base/summary.html) averages the shuffles
+and [`plot()`](https://rdrr.io/r/graphics/plot.default.html) shows each
+of them.
+
+``` r
+
+set.seed(2026)
+shuffles <- calibrationCheck(spe, condition = "ER.Status", subject = "metabricId", r = 25)
+calibration <- summary(shuffles)
+calibration
+#>   threshold expected   percent
+#> 1      0.05        5 4.4739477
+#> 2      0.01        1 0.7288076
+```
+
+``` r
+
+plot(shuffles)
+```
+
+![](spicyR_files/figure-html/shuffle-plot-1.png)
+
+On average 4.5% of pairs have p \< 0.05 and 0.7% have p \< 0.01, close
+to the expected 5% and 1%. Pairs share cells, so the percentage moves by
+a few points from one shuffle to the next.
+
+Run this check on your own data before trusting a discovery. It takes a
+few minutes and shows whether the test is calibrated for your study
+design.
+
+## How it works
+
+For a pair `from` → `to` and an image, let *O* be the number of `to`
+cells with at least one `from` cell within *r*, out of *n* `to` cells.
+If the `to` cells were a random choice among the cells of the image that
+are not `from` cells, keeping every cell where it is, *O* would have an
+exact mean and variance, which spicyR computes without permutations. The
+effect of an image is
+
+``` math
+\delta = \frac{O - \mathrm{E}_{\mathrm{RL}}(O)}{n - \mathrm{E}_{\mathrm{RL}}(O)},
+```
+
+where $`\mathrm{E}_{\mathrm{RL}}(O)`$ is that expectation under random
+labelling. If a fraction *f* of the `to` cells were placed next to
+`from` cells and the rest at random, δ would estimate *f*. At radius
+*r*, *O*/*n* is the cross-type nearest-neighbour distribution function
+*G* of spatial statistics, and δ compares it with random labelling, much
+as the J function compares *G* with the empty-space function (van
+Lieshout and Baddeley 1996). Negative values mean fewer `to` cells next
+to `from` cells than chance; they are not a fraction, and the lowest
+possible value,
+$`-\mathrm{E}_{\mathrm{RL}}(O)/(n - \mathrm{E}_{\mathrm{RL}}(O))`$, is
+far below zero only where `from` cells are common. With
+`effect = "count"`, *O* is instead the sum, over the `to` cells, of the
+number of `from` cells within *r* of each, and the denominator is *n*,
+an analogue of Ripley’s K function.
+
+Images from the same patient are combined, giving more weight to more
+informative images (usually those with more `to` cells), up to a limit:
+a patient’s images can differ in their true effect, by an amount
+estimated from the spread between each patient’s images (Paule and
+Mandel 1982), so one large image cannot outweigh the patient’s other
+images. Each patient has its own true effect, which varies around its
+group’s mean by an amount estimated from the data (a frailty, or
+random-effects, model, with the between-patient variance estimated in
+the same way). The difference between groups, adjusted for any
+covariates, is tested on Satterthwaite degrees of freedom with patients
+as the clusters, using the small-sample cluster-robust (CR2) variance
+(Bell and McCaffrey 2002; Pustejovsky and Tipton 2018). Each group
+contributes its own CR2 variance. For a self-pair (`from` the same as
+`to`), whose cells and neighbours are both moved by random labelling,
+the variance is the random-labelling variance of the self-pair. For the
+extra fraction with a radius, the neighbours shared by nearby cells are
+counted from 50 randomly chosen cells of each image
+(`selfVarianceCells`) and scaled up, an unbiased and reproducible
+estimate that keeps large radii fast; `selfVariance = "exact"` counts
+them for every cell. With the extra fraction, an image whose room on the
+pair’s side is below one cell is not used. A radius where a group’s
+effective patients fall below the smaller of three and half its patients
+at that radius, because a few patients carry nearly all of its weight,
+is not tested. This is designed to keep false positives near the nominal
+rate even with modest numbers of patients. The method is described in
+full by Dohadwalla et al. (2026).
+
+## Small studies
+
+With fewer than about ten patients per group, expect few significant
+pairs, even when an effect is consistent across patients: a calibrated
+test cannot be confident with little information. A group needs at least
+three patients, and in practice a few more, since patients rarely carry
+equal weight. Look at whether the patients agree in direction with
+[`spicyBoxPlot()`](https://sydneybiox.github.io/spicyR/reference/spicyBoxPlot.md).
+
+`variance = "hartung_knapp"` (Hartung and Knapp 2001) can give more
+power in very small studies, but it can give too many small p-values for
+rare cell types, so it is not the default.
+
+## Reporting results
+
+A methods sentence might read: “We used spicyR (version 2.0.4) to test,
+for every ordered pair of cell types, whether the fraction of `to` cells
+with at least one `from` cell within 25 µm, relative to random labelling
+of the cells in each image, differed between ER+ and ER− patients, with
+patients as the units of analysis. P-values were adjusted across pairs
+by the Benjamini–Hochberg method.” Show a per-patient plot
+([`spicyBoxPlot()`](https://sydneybiox.github.io/spicyR/reference/spicyBoxPlot.md))
+and an image of the pair
+([`plotImage()`](https://sydneybiox.github.io/spicyR/reference/plotImage.md))
+alongside the p-value.
+
+If you use the default test, please cite Dohadwalla et al. (2026); for
+`method = "image"`, cite Canete et al. (2022).
+
+``` r
+
+citation("spicyR")
+#> To cite spicyR in publications, please cite the paper of the test you
+#> used:
+#> 
+#> The default test of spicyR 2, spicy():
+#> 
+#>   Dohadwalla S, Rao S, Ameen F, Willie E, Ormerod JT, Patrick E (2026).
+#>   "spicyR enables robust, well-powered co-localisation tests in large
+#>   spatial omics cohorts." _bioRxiv_. doi:10.64898/2026.11.17.767438
+#>   <https://doi.org/10.64898/2026.11.17.767438>.
+#> 
+#> The original image-level test, spicy(method = "image"), the default
+#> before spicyR 2:
+#> 
+#>   Canete NP, Iyengar SS, Ormerod JT, Baharlou H, Harman AN, Patrick E
+#>   (2022). "spicyR: spatial analysis of in situ cytometry data in R."
+#>   _Bioinformatics_, *38*(11), 3099-3105.
+#>   doi:10.1093/bioinformatics/btac268
+#>   <https://doi.org/10.1093/bioinformatics/btac268>.
+#> 
+#> To see these entries in BibTeX format, use 'print(<citation>,
+#> bibtex=TRUE)', 'toBibtex(.)', or set
+#> 'options(citation.bibtex.max=999)'.
+```
+
+## Coming from spicyR 1.x
+
+spicyR 2.0 changes the default test. Before 2.0,
+[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md)
+compared a per-image summary of the L-function between groups with a
+weighted mixed model (Canete et al. 2022). That test, spicyR v1, is
+still available, and gives the same results as before, with
+`method = "image"`; it is described in the vignette “The original
+image-level test in spicyR”. It is also the method to use with your own
+per-image statistics (`alternateResult`), for example from the Statial
+package.
+[`topPairs()`](https://sydneybiox.github.io/spicyR/reference/topPairs.md),
+[`signifPlot()`](https://sydneybiox.github.io/spicyR/reference/signifPlot.md),
+[`spicyBoxPlot()`](https://sydneybiox.github.io/spicyR/reference/spicyBoxPlot.md)
+and [`bind()`](https://sydneybiox.github.io/spicyR/reference/bind.md)
+work with both tests. For the image-level test,
+[`topPairs()`](https://sydneybiox.github.io/spicyR/reference/topPairs.md)
+reports `intercept`, `coefficient`, `p.value` and `adj.pvalue` as
+before; for the cell-level test it reports the effects and p-values
+described above.
+
+``` r
+
+resImage <- spicy(spe, condition = "ER.Status", subject = "metabricId", method = "image",
+                  from = "T cells", to = "HR- Ki67+")
+topPairs(resImage)
+#>                    intercept coefficient   p.value adj.pvalue    from        to
+#> T cells__HR- Ki67+  3.722601   -6.981016 0.3419058  0.3419058 T cells HR- Ki67+
+```
+
+The image-level test summarises a different statistic, on a different
+scale, so its coefficient is not comparable with the cell-level effect;
+here it finds no evidence of a difference either way.
+
+## Python
+
+The Python package [spicyr](https://sydneybiox.github.io/spicyr-py) runs
+the same cell-level test on AnnData, SpatialData and pandas objects, on
+the same C++ code, and gives the same results; its tutorial is this
+vignette in Python. The names follow Python conventions:
+
+| R (spicyR) | Python (spicyr) |
+|----|----|
+| `spicy(spe, condition, subject, imageID =, cellType =, from =, to =)` | `spicy(adata, condition, subject, image_id=, cell_type=, from_=, to=)` |
+| `condition = "RFS"` with a `Surv(time, event)` column | `survival=("timeRFS", "eventRFS")` |
+| `topPairs(res, from =, to =, full =)` | `res.top_pairs(from_=, to=, full=)` |
+| `signifPlot(res)`, `spicyBoxPlot(res, from, to)`, `radiusPlot(res, from, to)` | `res.signif_plot()`, `res.box_plot(from_, to)`, `res.radius_plot(from_, to)` |
+| `bind(res)`, `bind(res, from, to)` | `res.bind()`, `res.bind(from_=, to=)` |
+| `plotImage(spe, images, from, to)` | `spicyr.plot_image(adata, images, from_, to)` |
+| `spicy("cells.zarr", condition, tableKey =, imageInfo =)` | `spicy("cells.zarr", condition, table_key=, image_info=)` |
+| `calibrationCheck(spe, condition, subject, nShuffles =)`, [`summary()`](https://rdrr.io/r/base/summary.html), [`plot()`](https://rdrr.io/r/graphics/plot.default.html) | `spicyr.calibration_check(adata, condition, subject, n_shuffles=)`, `.summary()`, `.plot()` |
+
+The image-level test is available only in R.
+
+## Very large data sets: SpatialData stores
+
+Some imaging studies hold more cells than fit in memory.
+[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md) also
+reads a SpatialData Zarr store from disk: give the path of the store as
+`cells`. Every neighbour count is a sum within one image, so spicyR
+reads the cell table’s image and cell-type columns a block of rows at a
+time, and the coordinates one batch of whole images at a time. Memory
+then depends on the size of an image and on the number of `cores`, not
+on the size of the study, and the results are the same as for the same
+cells in memory.
+
+[`writeCellStore()`](https://sydneybiox.github.io/spicyR/reference/writeCellStore.md)
+writes a `SpatialExperiment` as a SpatialData store: the `colData` as
+the table’s `obs`, with the image column as its region key; the assays
+(here the marker intensities) as `X` and `layers`; the `rowData` as
+`var`;
+[`spatialCoords()`](https://rdrr.io/pkg/SpatialExperiment/man/SpatialExperiment-methods.html)
+and any `reducedDims` as `obsm`; the cells of each image as a points
+element; and the images, if any, as image elements. We write the whole
+data set, so that the results can be compared with those above.
+
+``` r
+
+path <- file.path(tempdir(), "metabric.zarr")
+writeCellStore(spe, path)
+```
+
+[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md)
+reads the store with the same arguments as the object in memory:
+
+``` r
+
+resStore <- spicy(path, condition = "ER.Status", subject = "metabricId", r = 25)
+```
+
+spatialdataR reads the same store as a `SpatialData` object, which
+[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md) also
+accepts:
+
+``` r
+
+library(spatialdataR)
+sdata <- readSpatialData(path)
+resObject <- spicy(sdata, condition = "ER.Status", subject = "metabricId", r = 25)
+```
+
+Both give the results of
+[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md) on
+`spe` above:
+
+``` r
+
+c(store = identical(resStore, res), object = identical(resObject, res))
+#>  store object 
+#>   TRUE   TRUE
+```
+
+Every estimate, standard error and p-value is identical, not just close.
+
+A few arguments matter for stores. `tableKey` chooses the cell table
+when the store has several (by default the only table, or the one called
+`"table"`). `imageInfo` supplies the condition, the patient, covariates
+or a `Surv` survival outcome when they are not columns of the cell
+table: give a `data.frame` whose `imageID` column, or else its row
+names, holds the image IDs, or the name of a table in the store. Every
+image needs a row in it. `spatialCoords` names either two `obs` columns
+or one `obsm` array, whose first two columns are used.
+
+**Store the cells grouped by image.** When the rows of each image sit
+together, as they do when the table is sorted by its region column
+before it is written, each batch of images is read as one slice of rows.
+Otherwise each batch needs a pass over the image column. Categorical
+image and cell-type columns also keep the store small.
+
+In a benchmark on a synthetic store of one billion cells in 500 images,
+[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md) ran
+on one core in under 2 GB of memory.
+
+## Session information
+
+``` r
+
 sessionInfo()
-#> R version 4.5.2 (2025-10-31)
+#> R version 4.6.2 (2026-10-29)
 #> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 24.04.3 LTS
+#> Running under: Ubuntu 26.04.1 LTS
 #> 
 #> Matrix products: default
 #> BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
-#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0
 #> 
 #> locale:
 #>  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
@@ -445,117 +957,105 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#>  [1] survival_3.8-3              dplyr_1.2.0                
-#>  [3] imcRtools_1.16.0            SpatialDatasets_1.8.0      
-#>  [5] ExperimentHub_3.0.0         AnnotationHub_4.0.0        
-#>  [7] BiocFileCache_3.0.0         dbplyr_2.5.2               
-#>  [9] SpatialExperiment_1.20.0    SingleCellExperiment_1.32.0
-#> [11] ggplot2_4.0.2               spicyR_1.21.8              
-#> [13] SummarizedExperiment_1.40.0 Biobase_2.70.0             
-#> [15] GenomicRanges_1.62.1        Seqinfo_1.0.0              
-#> [17] IRanges_2.44.0              S4Vectors_0.48.0           
-#> [19] BiocGenerics_0.56.0         generics_0.1.4             
-#> [21] MatrixGenerics_1.22.0       matrixStats_1.5.0          
-#> [23] BiocStyle_2.38.0           
+#>  [1] spatialdataR_1.0.0          survival_3.8-12            
+#>  [3] SpatialDatasets_1.12.0      SpatialExperiment_1.24.0   
+#>  [5] SingleCellExperiment_1.36.0 SummarizedExperiment_1.44.0
+#>  [7] Biobase_2.74.1              GenomicRanges_1.66.0       
+#>  [9] Seqinfo_1.4.0               IRanges_2.48.0             
+#> [11] S4Vectors_0.52.1            MatrixGenerics_1.26.0      
+#> [13] matrixStats_1.6.0           ExperimentHub_3.4.0        
+#> [15] AnnotationHub_4.4.1         BiocFileCache_3.4.0        
+#> [17] dbplyr_2.6.1                BiocGenerics_0.60.1        
+#> [19] generics_0.1.4              spicyR_2.0.4               
+#> [21] BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):
-#>   [1] fs_1.6.6                    spatstat.sparse_3.1-0      
-#>   [3] bitops_1.0-9                sf_1.1-0                   
-#>   [5] EBImage_4.52.0              httr_1.4.8                 
-#>   [7] RColorBrewer_1.1-3          numDeriv_2016.8-1.1        
-#>   [9] tools_4.5.2                 doRNG_1.8.6.3              
-#>  [11] backports_1.5.0             utf8_1.2.6                 
-#>  [13] R6_2.6.1                    DT_0.34.0                  
-#>  [15] HDF5Array_1.38.0            mgcv_1.9-3                 
-#>  [17] rhdf5filters_1.22.0         sp_2.2-1                   
-#>  [19] withr_3.0.2                 gridExtra_2.3              
-#>  [21] coxme_2.2-22                ClassifyR_3.14.0           
-#>  [23] cli_3.6.5                   textshaping_1.0.4          
-#>  [25] spatstat.explore_3.7-0      labeling_0.4.3             
-#>  [27] sass_0.4.10                 nnls_1.6                   
-#>  [29] S7_0.2.1                    spatstat.data_3.1-9        
-#>  [31] readr_2.2.0                 proxy_0.4-29               
-#>  [33] pkgdown_2.2.0               systemfonts_1.3.1          
-#>  [35] ggupset_0.4.1               svglite_2.2.2              
-#>  [37] simpleSeg_1.12.0            RSQLite_2.4.6              
-#>  [39] vroom_1.7.0                 spatstat.random_3.4-4      
-#>  [41] car_3.1-5                   scam_1.2-21                
-#>  [43] Matrix_1.7-4                ggbeeswarm_0.7.3           
-#>  [45] abind_1.4-8                 terra_1.8-93               
-#>  [47] lifecycle_1.0.5             yaml_2.3.12                
-#>  [49] carData_3.0-6               rhdf5_2.54.1               
-#>  [51] SparseArray_1.10.8          grid_4.5.2                 
-#>  [53] blob_1.3.0                  promises_1.5.0             
-#>  [55] crayon_1.5.3                bdsmatrix_1.3-7            
-#>  [57] shinydashboard_0.7.3        lattice_0.22-7             
-#>  [59] beachmat_2.26.0             KEGGREST_1.50.0            
-#>  [61] magick_2.9.0                cytomapper_1.22.0          
-#>  [63] pillar_1.11.1               knitr_1.51                 
-#>  [65] dcanr_1.26.0                RTriangle_1.6-0.15         
-#>  [67] rjson_0.2.23                boot_1.3-32                
-#>  [69] codetools_0.2-20            glue_1.8.0                 
-#>  [71] spatstat.univar_3.1-6       data.table_1.18.2.1        
-#>  [73] MultiAssayExperiment_1.36.1 vctrs_0.7.1                
-#>  [75] png_0.1-8                   Rdpack_2.6.6               
-#>  [77] gtable_0.3.6                cachem_1.1.0               
-#>  [79] xfun_0.56                   rbibutils_2.4.1            
-#>  [81] S4Arrays_1.10.1             mime_0.13                  
-#>  [83] tidygraph_1.3.1             reformulas_0.4.4           
-#>  [85] pheatmap_1.0.13             iterators_1.0.14           
-#>  [87] units_1.0-0                 nlme_3.1-168               
-#>  [89] bit64_4.6.0-1               filelock_1.0.3             
-#>  [91] bslib_0.10.0                svgPanZoom_0.3.4           
-#>  [93] KernSmooth_2.23-26          vipor_0.4.7                
-#>  [95] otel_0.2.0                  DBI_1.2.3                  
-#>  [97] raster_3.6-32               tidyselect_1.2.1           
-#>  [99] bit_4.6.0                   compiler_4.5.2             
-#> [101] curl_7.0.0                  httr2_1.2.2                
-#> [103] BiocNeighbors_2.4.0         h5mread_1.2.1              
-#> [105] desc_1.4.3                  DelayedArray_0.36.0        
-#> [107] bookdown_0.46               scales_1.4.0               
-#> [109] classInt_0.4-11             distances_0.1.13           
-#> [111] rappdirs_0.3.4              tiff_0.1-12                
-#> [113] stringr_1.6.0               digest_0.6.39              
-#> [115] goftest_1.2-3               fftwtools_0.9-11           
-#> [117] spatstat.utils_3.2-1        minqa_1.2.8                
-#> [119] rmarkdown_2.30              XVector_0.50.0             
-#> [121] htmltools_0.5.9             pkgconfig_2.0.3            
-#> [123] jpeg_0.1-11                 lme4_1.1-38                
-#> [125] fastmap_1.2.0               rlang_1.1.7                
-#> [127] htmlwidgets_1.6.4           ggthemes_5.2.0             
-#> [129] shiny_1.13.0                ggh4x_0.3.1                
-#> [131] farver_2.1.2                jquerylib_0.1.4            
-#> [133] jsonlite_2.0.0              BiocParallel_1.44.0        
-#> [135] RCurl_1.98-1.17             magrittr_2.0.4             
-#> [137] scuttle_1.20.0              Formula_1.2-5              
-#> [139] Rhdf5lib_1.32.0             Rcpp_1.1.1                 
-#> [141] ggnewscale_0.5.2            viridis_0.6.5              
-#> [143] stringi_1.8.7               ggraph_2.2.2               
-#> [145] MASS_7.3-65                 plyr_1.8.9                 
-#> [147] parallel_4.5.2              ggrepel_0.9.6              
-#> [149] deldir_2.0-4                Biostrings_2.78.0          
-#> [151] graphlayouts_1.2.3          splines_4.5.2              
-#> [153] tensor_1.5.1                hms_1.1.4                  
-#> [155] locfit_1.5-9.12             igraph_2.2.2               
-#> [157] ggpubr_0.6.2                spatstat.geom_3.7-0        
-#> [159] ggsignif_0.6.4              rngtools_1.5.2             
-#> [161] reshape2_1.4.5              BiocVersion_3.22.0         
-#> [163] evaluate_1.0.5              BiocManager_1.30.27        
-#> [165] tzdb_0.5.0                  nloptr_2.2.1               
-#> [167] foreach_1.5.2               tweenr_2.0.3               
-#> [169] httpuv_1.6.16               tidyr_1.3.2                
-#> [171] purrr_1.2.1                 polyclip_1.10-7            
-#> [173] BiocBaseUtils_1.12.0        ggforce_0.5.0              
-#> [175] broom_1.0.12                xtable_1.8-8               
-#> [177] e1071_1.7-17                rstatix_0.7.3              
-#> [179] later_1.4.7                 class_7.3-23               
-#> [181] viridisLite_0.4.3           ragg_1.5.0                 
-#> [183] tibble_3.3.1                lmerTest_3.2-0             
-#> [185] memoise_2.0.1               beeswarm_0.4.0             
-#> [187] AnnotationDbi_1.72.0        concaveman_1.2.0
+#>   [1] DBI_1.4.0            RBGL_1.90.0          httr2_1.3.0         
+#>   [4] anndataR_1.4.0       rlang_1.3.0          magrittr_2.0.5      
+#>   [7] Rarr_2.2.2           otel_0.3.0           e1071_1.7-17        
+#>  [10] compiler_4.6.2       RSQLite_3.54.1       paws.storage_0.11.0 
+#>  [13] png_0.1-9            systemfonts_1.3.6    vctrs_0.7.4         
+#>  [16] wk_0.9.5             pkgconfig_2.0.3      crayon_1.5.3        
+#>  [19] fastmap_1.2.0        magick_2.9.1         XVector_0.54.0      
+#>  [22] paws.common_0.9.0    labeling_0.4.3       rmarkdown_2.32      
+#>  [25] graph_1.92.0         ragg_1.6.0           purrr_1.3.0         
+#>  [28] bit_4.6.0            xfun_0.64            cachem_1.1.0        
+#>  [31] grumpy_1.0.0         jsonlite_2.0.0       blob_1.3.0          
+#>  [34] DelayedArray_0.40.0  uuid_1.2-2           R6_2.6.1            
+#>  [37] bslib_0.12.0         RColorBrewer_1.1-3   reticulate_1.48.0   
+#>  [40] jquerylib_0.1.4      Rcpp_1.1.2           bookdown_0.48       
+#>  [43] knitr_1.52           R.utils_2.13.0       BiocBaseUtils_1.16.0
+#>  [46] Matrix_1.7-6         splines_4.6.2        tidyselect_1.2.1    
+#>  [49] duckspatial_1.4.0    abind_1.4-8          yaml_2.3.12         
+#>  [52] curl_8.3.0           lattice_0.23-1       tibble_3.3.1        
+#>  [55] withr_3.0.3          KEGGREST_1.54.0      S7_1.0.1            
+#>  [58] evaluate_1.0.5       sf_1.1-4             desc_1.4.3          
+#>  [61] units_1.1-1          proxy_0.4-29         Biostrings_2.82.0   
+#>  [64] pillar_1.11.1        BiocManager_1.30.28  filelock_1.0.3      
+#>  [67] KernSmooth_2.23-27   plotly_4.12.1        BiocVersion_3.24.0  
+#>  [70] ggplot2_4.0.5        scales_1.4.0         class_7.3-24        
+#>  [73] glue_1.8.1           tools_4.6.2          data.table_1.18.6.1 
+#>  [76] fs_2.1.0             grid_4.6.2           tidyr_1.3.2         
+#>  [79] crosstalk_1.2.2      AnnotationDbi_1.76.1 duckdb_2.0.1        
+#>  [82] cli_3.6.6            rappdirs_0.3.4       textshaping_1.1.0   
+#>  [85] S4Arrays_1.14.3      viridisLite_0.4.3    dplyr_1.2.1         
+#>  [88] gtable_0.3.6         R.methodsS3_1.8.2    sass_0.5.0          
+#>  [91] digest_0.6.39        classInt_0.4-11      SparseArray_1.14.0  
+#>  [94] ZarrArray_1.2.1      rjson_0.2.23         htmlwidgets_1.6.4   
+#>  [97] farver_2.1.2         memoise_2.0.1        htmltools_0.5.9     
+#> [100] pkgdown_2.2.1        R.oo_1.27.1          lifecycle_1.0.5     
+#> [103] httr_1.4.9           bit64_4.8.6          MASS_7.3-66
 ```
 
-Keren, L, M Bosse, D Marquez, R Angoshtari, S Jain, S Varma, S Yang, et
-al. 2018. “A Structured Tumor-Immune Microenvironment in Triple Negative
-Breast Cancer Revealed by Multiplexed Ion Beam Imaging.” *Cell* 174 (6):
-1373–1387.e19.
+## References
+
+Ali, H Raza, Hartland W Jackson, Vito R T Zanotelli, et al. 2020.
+“Imaging Mass Cytometry and Multiplatform Genomics Define the
+Phenogenomic Landscape of Breast Cancer.” *Nature Cancer* 1 (2): 163–75.
+<https://doi.org/10.1038/s43018-020-0026-6>.
+
+Bell, Robert M., and Daniel F. McCaffrey. 2002. “Bias Reduction in
+Standard Errors for Linear Regression with Multi-Stage Samples.” *Survey
+Methodology* 28 (2): 169–81.
+
+Canete, Nicolas P, Sourish S Iyengar, John T Ormerod, Heeva Baharlou,
+Andrew N Harman, and Ellis Patrick. 2022. “spicyR: Spatial Analysis of
+in Situ Cytometry Data in r.” *Bioinformatics* 38 (11): 3099–105.
+<https://doi.org/10.1093/bioinformatics/btac268>.
+
+Damond, Nicolas, Stefanie Engler, Vito R. T. Zanotelli, Denis Schapiro,
+et al. 2019. “A Map of Human Type 1 Diabetes Progression by Imaging Mass
+Cytometry.” *Cell Metabolism* 29 (3): 755–68.
+<https://doi.org/10.1016/j.cmet.2018.11.014>.
+
+Davies, Robert B. 1987. “Hypothesis Testing When a Nuisance Parameter Is
+Present Only Under the Alternative.” *Biometrika* 74 (1): 33–43.
+<https://doi.org/10.1093/biomet/74.1.33>.
+
+Dohadwalla, Sadiq, Shreya Rao, Farhan Ameen, Elijah Willie, John T
+Ormerod, and Ellis Patrick. 2026. “spicyR Enables Robust, Well-Powered
+Co-Localisation Tests in Large Spatial Omics Cohorts.” *bioRxiv*, ahead
+of print. <https://doi.org/10.64898/2026.11.17.767438>.
+
+Hartung, Joachim, and Guido Knapp. 2001. “A Refined Method for the
+Meta-Analysis of Controlled Clinical Trials with Binary Outcome.”
+*Statistics in Medicine* 20 (24): 3875–89.
+<https://doi.org/10.1002/sim.1009>.
+
+Liu, Yaowu, and Jun Xie. 2020. “Cauchy Combination Test: A Powerful Test
+with Analytic p-Value Calculation Under Arbitrary Dependency
+Structures.” *Journal of the American Statistical Association* 115
+(529): 393–402. <https://doi.org/10.1080/01621459.2018.1554485>.
+
+Paule, Robert C., and John Mandel. 1982. “Consensus Values and Weighting
+Factors.” *Journal of Research of the National Bureau of Standards* 87
+(5): 377–85. <https://doi.org/10.6028/jres.087.022>.
+
+Pustejovsky, James E., and Elizabeth Tipton. 2018. “Small-Sample Methods
+for Cluster-Robust Variance Estimation and Hypothesis Testing in Fixed
+Effects Models.” *Journal of Business & Economic Statistics* 36 (4):
+672–83. <https://doi.org/10.1080/07350015.2016.1247004>.
+
+van Lieshout, M N M, and A J Baddeley. 1996. “A Nonparametric Measure of
+Spatial Interaction in Point Patterns.” *Statistica Neerlandica* 50:
+344–61.

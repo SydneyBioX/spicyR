@@ -1,34 +1,83 @@
 # Package index
 
-## All functions
+## Test
 
+Every pair of cell types, between conditions or with survival.
+
+- [`SpicyResults-class`](https://sydneybiox.github.io/spicyR/reference/SpicyResults-class.md)
+  [`SpicyResults`](https://sydneybiox.github.io/spicyR/reference/SpicyResults-class.md)
+  : The results of spicy()
 - [`bind()`](https://sydneybiox.github.io/spicyR/reference/bind.md) :
-  Produces a dataframe showing L-function metric for each imageID entry.
+  The per-image values of every pair, or of one pair, as a data frame
+- [`calibrationCheck()`](https://sydneybiox.github.io/spicyR/reference/calibrationCheck.md)
+  [`summary(`*`<spicyCalibration>`*`)`](https://sydneybiox.github.io/spicyR/reference/calibrationCheck.md)
+  [`plot(`*`<spicyCalibration>`*`)`](https://sydneybiox.github.io/spicyR/reference/calibrationCheck.md)
+  : Check that spicy() is calibrated on your data by shuffling the
+  condition
+- [`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md) :
+  Test for changes in the co-localisation of cell types between
+  conditions
+- [`testCorrelation()`](https://sydneybiox.github.io/spicyR/reference/testCorrelation.md)
+  : The correlation between the tests of a spicy() result
+- [`topFollowUps()`](https://sydneybiox.github.io/spicyR/reference/topFollowUps.md)
+  : The follow-up comparisons of two levels, for more than two
+  conditions
+- [`topPairs()`](https://sydneybiox.github.io/spicyR/reference/topPairs.md)
+  : The most significant pairs, or the results of chosen pairs
+
+## Plot
+
+- [`imageCrossPlot()`](https://sydneybiox.github.io/spicyR/reference/imageCrossPlot.md)
+  : Pairwise cross-plot of spatial associations
+
+- [`plotImage()`](https://sydneybiox.github.io/spicyR/reference/plotImage.md)
+  :
+
+  Plot images, showing their cell types or the `from` and `to` cells of
+  a pair
+
+- [`radiusPlot()`](https://sydneybiox.github.io/spicyR/reference/radiusPlot.md)
+  : The evidence for pairs at each radius
+
+- [`signifPlot()`](https://sydneybiox.github.io/spicyR/reference/signifPlot.md)
+  : Plots result of signifPlot.
+
+- [`spicyBoxPlot()`](https://sydneybiox.github.io/spicyR/reference/spicyBoxPlot.md)
+  : Box plot of one pair, with a point per image
+
+## Per-image statistics (image method)
+
+Inputs and helpers for `spicy(method = "image")`, the original spicyR
+test.
+
+- [`buildKnnGraph()`](https://sydneybiox.github.io/spicyR/reference/buildKnnGraph.md)
+  : Build a k-nearest-neighbour graph between cells
 - [`colTest()`](https://sydneybiox.github.io/spicyR/reference/colTest.md)
   : Perform a simple wilcoxon-rank-sum test or t-test on the columns of
   a data frame
 - [`convPairs()`](https://sydneybiox.github.io/spicyR/reference/convPairs.md)
   : Converts colPairs object into an abundance matrix based on number of
   nearby interactions for every cell type.
-- [`diabetesData`](https://sydneybiox.github.io/spicyR/reference/diabetesData.md)
-  : Diabetes IMC data in SCE format.
 - [`getPairwise()`](https://sydneybiox.github.io/spicyR/reference/getPairwise.md)
   : Get statistic from pairwise L curve of a single image.
+- [`getPairwiseProp()`](https://sydneybiox.github.io/spicyR/reference/getPairwiseProp.md)
+  : Observed/expected proportion ratio for a fixed-k neighbourhood
 - [`getProp()`](https://sydneybiox.github.io/spicyR/reference/getProp.md)
   : Get proportions from a SummarizedExperiment.
-- [`imageCrossPlot()`](https://sydneybiox.github.io/spicyR/reference/imageCrossPlot.md)
-  : Pairwise cross-plot of spatial associations
-- [`plotImage()`](https://sydneybiox.github.io/spicyR/reference/plotImage.md)
-  : Plots an image with specified from and to cell types.
-- [`signifPlot()`](https://sydneybiox.github.io/spicyR/reference/signifPlot.md)
-  : Plots result of signifPlot.
-- [`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md) :
-  Performs spatial tests on spatial cytometry data.
-- [`spicyBoxPlot()`](https://sydneybiox.github.io/spicyR/reference/spicyBoxPlot.md)
-  : Plots boxplot for a specified cell-cell relationship
+
+## Large data sets
+
+Cells stored on disk as a SpatialData Zarr store, which
+[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md)
+reads image by image.
+
+- [`writeCellStore()`](https://sydneybiox.github.io/spicyR/reference/writeCellStore.md)
+  : Write cells as a SpatialData Zarr store
+
+## Data
+
+- [`diabetesData`](https://sydneybiox.github.io/spicyR/reference/diabetesData.md)
+  : Imaging mass cytometry of human pancreas in type 1 diabetes (Damond
+  et al. 2019)
 - [`spicyTest`](https://sydneybiox.github.io/spicyR/reference/spicyTest.md)
-  : Results from spicy for diabetesData
-- [`survBubble()`](https://sydneybiox.github.io/spicyR/reference/survBubble.md)
-  : Plots survival results from spicy.
-- [`topPairs()`](https://sydneybiox.github.io/spicyR/reference/topPairs.md)
-  : A table of the significant results from spicy tests
+  : Results of the image-level test on diabetesData

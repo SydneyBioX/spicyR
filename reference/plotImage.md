@@ -1,6 +1,10 @@
-# Plots an image with specified from and to cell types.
+# Plot images, showing their cell types or the `from` and `to` cells of a pair
 
-Plots an image with specified from and to cell types.
+Without `from` and `to`, every cell is shown, coloured by its cell type.
+With them, the density of all cells is shown in blue, with the `from`
+and `to` cells on top. With `r`, a circle of radius `r` is drawn around
+each `to` cell: the `from` cells inside the circles are those that
+spicyR counts. Several images are drawn side by side, on the same scale.
 
 ## Usage
 
@@ -8,11 +12,12 @@ Plots an image with specified from and to cell types.
 plotImage(
   cells,
   imageToPlot,
-  from,
-  to,
+  from = NULL,
+  to = NULL,
   imageID = "imageID",
   cellType = "cellType",
-  spatialCoords = c("x", "y")
+  spatialCoords = c("x", "y"),
+  r = NULL
 )
 ```
 
@@ -24,15 +29,15 @@ plotImage(
 
 - imageToPlot:
 
-  The ID of the image to be plotted.
+  The ID of the image to plot, or several IDs.
 
 - from:
 
-  The "from" cell type.
+  The "from" cell type. Optional, with `to`.
 
 - to:
 
-  The "to" cell type.
+  The "to" cell type. Optional, with `from`.
 
 - imageID:
 
@@ -46,6 +51,10 @@ plotImage(
 
   The names of the spatialCoords column if using a SingleCellExperiment.
 
+- r:
+
+  Optional radius: draw a circle of this radius around each `to` cell.
+
 ## Value
 
 A ggplot object.
@@ -54,6 +63,12 @@ A ggplot object.
 
 ``` r
 data("diabetesData")
+plotImage(diabetesData, "A09")
+
 plotImage(diabetesData, "A09", from = "acinar", to = "alpha")
+
+plotImage(diabetesData, "A09", from = "acinar", to = "alpha", r = 50)
+
+plotImage(diabetesData, c("A09", "A11"), from = "acinar", to = "alpha")
 
 ```

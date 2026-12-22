@@ -1,70 +1,134 @@
-# spicyR
+# spicyR ![spicyR hex sticker](inst/spicyR.png)
 
-![](https://raw.githubusercontent.com/ellispatrick/spicyR/master/inst/spicyR.png)
+![R](https://img.shields.io/badge/R-%E2%89%A54.6-blue)![Bioconductor](https://img.shields.io/badge/Bioconductor-3.24-brightgreen)![licence](https://img.shields.io/badge/licence-GPL%20(%E2%89%A52)-lightgrey)
 
-Spatial analysis of in situ cytometry data.
+**Test whether cell types co-localise differently between groups of
+patients.**
 
-## Overview
+Do T cells gather around tumour cells more in one group of patients than
+in another? spicyR tests this for every pair of cell types in imaging
+and spatial transcriptomics data, comparing groups of patients or
+relating co-localisation to survival. For each image it asks what
+fraction of the cells of one type have a cell of another type within a
+radius, and compares that with what you would expect if the cells had
+been labelled at random, using the cells actually present. Holes, air
+spaces and uneven cell density therefore do not by themselves create a
+signal. Patients, not images or cells, are the units of the test. It
+needs the type and position of every cell (for example imaging mass
+cytometry, CODEX, MIBI, Xenium or CosMx), not spot-based data.
 
-The **spicyR** package provides a framework for performing inference on
-changes in spatial relationships between pairs of cell types for
-cell-resolution spatial omics technologies. spicyR consists of three
-primary steps: (i) summarizing the degree of spatial localization
-between pairs of cell types for each image; (ii) modelling the
-variability in localization summary statistics as a function of cell
-counts and (iii) testing for changes in spatial localizations associated
-with a response variable.
+![Left, tumour cells marked by whether a T cell lies within 25 µm, with
+the circle drawn around two of them. Right, box plots of the extra
+fraction of tumour cells next to T cells, one point per patient, higher
+in ER-positive than ER-negative
+tumours.](reference/figures/spicyR_overview.png)
+
+Left, tumour cells marked by whether a T cell lies within 25 µm, with
+the circle drawn around two of them. Right, box plots of the extra
+fraction of tumour cells next to T cells, one point per patient, higher
+in ER-positive than ER-negative tumours.
+
+## Quick start
+
+``` r
+
+library(spicyR)
+
+spe <- SpatialDatasets::spe_Ali_2020()                          # breast cancer imaging mass cytometry
+spe <- spe[, spe$ER.Status %in% c("neg", "pos")]
+res <- spicy(spe, condition = "ER.Status", subject = "metabricId", r = 25,   # reference group: "neg"
+             imageID = "file_id", cellType = "description")
+topPairs(res)                                       # the most significant pairs
+signifPlot(res)                                     # every pair at a glance
+spicyBoxPlot(res, from = "T cells", to = "HR- Ki67+")   # proliferating tumour cells next to T cells
+```
+
+For your own data,
+[`spicy()`](https://sydneybiox.github.io/spicyR/reference/spicy.md)
+accepts a `SpatialExperiment`, a `SingleCellExperiment` or a
+`data.frame`. It looks for the columns `imageID` and `cellType` (name
+yours with `imageID =` and `cellType =`) and takes coordinates from
+`spatialCoords()`, or from columns `x` and `y`. A pair `from` → `to`
+asks whether `to` cells are placed near `from` cells more than other
+cells are: the extra fraction of `to` cells with a `from` cell nearby
+(`effect = "count"` gives the number of extra `from` cells around each
+`to` cell instead).
+
+## What you get
+
+- A table with one row per pair of cell types: the extra fraction of
+  `to` cells next to `from` cells in each group, the difference, a
+  p-value and an FDR-adjusted p-value. Each `to` cell counts once,
+  however many `from` cells are beside it, so more numerous or more
+  tightly packed `from` cells do not inflate the effect.
+- A plot of every pair at once, the per-image values behind any pair
+  (interactive, to find the images worth looking at), and a plot of any
+  image.
+- The same test with covariates, several radii, more than two groups, or
+  a survival outcome.
 
 ## Installation
 
-For the Bioconductor release version, run the following.
+spicyR 2, described here, is in Bioconductor 3.24 and later (R 4.6):
 
 ``` r
-if (!require("BiocManager", quietly = TRUE))
-    install.packages("BiocManager")
 
+if (!require("BiocManager", quietly = TRUE)) install.packages("BiocManager")
 BiocManager::install("spicyR")
 ```
 
-If you would like the most up-to-date features, install the most recent
-development version.
+The latest development version is on GitHub:
+`BiocManager::install("SydneyBioX/spicyR")`. Earlier Bioconductor
+releases install spicyR 1.x.
 
-``` r
-# Install the development version from Bioconductor:
-if (!require("BiocManager", quietly = TRUE))
-    install.packages("BiocManager")
+## Coming from spicyR 1.x
 
-# The following initializes usage of Bioc devel
-# This will update all your Bioconductor packages to devel version
-BiocManager::install(version='devel')
+spicyR 2.0 changes the default test to spicyR v2. The image-level test
+of earlier versions (spicyR v1), which compares a per-image summary of
+the L-function with a mixed model, is still available, with the same
+results, as `spicy(..., method = "image")`.
+[`topPairs()`](https://sydneybiox.github.io/spicyR/reference/topPairs.md),
+[`signifPlot()`](https://sydneybiox.github.io/spicyR/reference/signifPlot.md),
+[`spicyBoxPlot()`](https://sydneybiox.github.io/spicyR/reference/spicyBoxPlot.md)
+and [`bind()`](https://sydneybiox.github.io/spicyR/reference/bind.md)
+work with both.
 
-BiocManager::install("spicyR")
+## Learn more
 
-# Otherwise install the development version from GitHub:
-# install.packages("devtools")
-devtools::install_github("ellispatrick/spicyR")
-library(spicyR)
-```
-
-## Submitting an issue or feature request
-
-`spicyR` is still under active development. We would greatly appreciate
-any and all feedback related to the package.
-
-- R package related issues should be raised
-  [here](https://github.com/ellispatrick/spicyR/issues).
-- For general questions and feedback, please contact us directly via
-  <ellis.patrick@sydney.edu.au>.
-
-## Authors
-
-- **Nicolas Canete**
-- **Ellis Patrick** -
-  [@TheEllisPatrick](https://twitter.com/TheEllisPatrick)
+- [Introduction to
+  spicyR](https://sydneybiox.github.io/spicyR/articles/spicyR.html): a
+  full analysis of breast cancer imaging mass cytometry data.
+- [The original image-level
+  test](https://sydneybiox.github.io/spicyR/articles/image_method.html).
+- [spicyr](https://sydneybiox.github.io/spicyr-py), the same analysis in
+  Python, for SpatialData and AnnData objects.
 
 ## Citation
 
-Nicolas P Canete, Sourish S Iyengar, John T Ormerod, Heeva Baharlou,
-Andrew N Harman, Ellis Patrick, spicyR: spatial analysis of *in situ*
-cytometry data in R, *Bioinformatics*, Volume 38, Issue 11, 1 June 2022,
-Pages 3099–3105, <https://doi.org/10.1093/bioinformatics/btac268>
+The default test of spicyR 2:
+
+> Dohadwalla S, Rao S, Ameen F, Willie E, Ormerod JT, Patrick E (2026).
+> spicyR enables robust, well-powered co-localisation tests in large
+> spatial omics cohorts. *bioRxiv*.
+> [doi:10.64898/2026.11.17.767438](https://doi.org/10.64898/2026.11.17.767438)
+
+The original image-level test, `spicy(..., method = "image")`, the
+default before spicyR 2:
+
+> Canete NP, Iyengar SS, Ormerod JT, Baharlou H, Harman AN, Patrick E
+> (2022). spicyR: spatial analysis of in situ cytometry data in R.
+> *Bioinformatics* 38(11), 3099–3105.
+> [doi:10.1093/bioinformatics/btac268](https://doi.org/10.1093/bioinformatics/btac268)
+
+`citation("spicyR")` gives both, with BibTeX.
+
+## Contact
+
+Questions and bug reports: [GitHub
+issues](https://github.com/SydneyBioX/spicyR/issues) or
+<ellis.patrick@sydney.edu.au>. For developers:
+[CONTRIBUTING](https://sydneybiox.github.io/spicyR/CONTRIBUTING.md).
+
+Authors: Nicolas Canete, Ellis Patrick, Sadiq Dohadwalla, Elijah Willie,
+Nicholas Robertson, Alex Qin, Farhan Ameen and Shreya Rao. Licence: GPL
+(\>= 2).

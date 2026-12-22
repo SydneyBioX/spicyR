@@ -31,8 +31,8 @@ signifPlot(
 
 - type:
 
-  Whether to make a bubble plot or heatmap. Note: For survival results a
-  bubble plot will be used.
+  Whether to make a bubble plot (`"bubble"`) or a heatmap (any other
+  value). Note: For survival results a bubble plot will be used.
 
 - breaks:
 
@@ -69,7 +69,22 @@ signifPlot(
 
 ## Value
 
-a ggplot or pheatmap object
+a ggplot object
+
+## Details
+
+The heatmap has a tile for each pair, `from` in the rows and `to` in the
+columns. A tile's colour is the pair's signed log10 p-value for the
+condition (of the BH-adjusted p-value with `fdr = TRUE`): -log10(p) when
+the coefficient is positive and log10(p) when it is negative, so the
+most significant positive differences are at the top of the scale and
+the most significant negative ones at the bottom. `breaks` sets the
+scale; values beyond it take the end colours, and pairs without a
+p-value are grey. The values behind either plot are available from
+[`topPairs()`](https://sydneybiox.github.io/spicyR/reference/topPairs.md)
+(`n = NULL` for every pair). In the bubble plot, the two halves of a
+bubble are the pair's effect in the two groups; for a continuous
+condition, one SD (across images) below and above the condition's mean.
 
 ## Examples
 
@@ -77,7 +92,8 @@ a ggplot or pheatmap object
 data(spicyTest)
 
 p <- signifPlot(spicyTest, breaks = c(-3, 3, 0.5))
-# plot includes unicode characters, do not use default pdf device
-ggplot2::ggsave(p, filename = tempfile(), device = cairo_pdf)
-#> Saving 6.67 x 6.67 in image
+p
+
+signifPlot(spicyTest, type = "heatmap")
+
 ```
