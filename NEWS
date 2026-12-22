@@ -1,3 +1,9 @@
+CHANGES IN VERSION 2.0.7
+--------------------------
+
+    o An unused level of a factor covariate (as after subsetting the images) no longer costs every pair its adjustment.
+    o A covariate with a single value in the data is refused with a message that names it.
+
 CHANGES IN VERSION 2.0.6
 --------------------------
 

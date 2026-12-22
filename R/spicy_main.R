@@ -421,9 +421,7 @@ spicy <- function(cells,
     miss <- setdiff(covariates, names(pheno))
     if (length(miss)) stop("covariates not found: ", paste(miss, collapse = ", "), call. = FALSE)
     # one row per image, NA where a covariate is missing (those images are left out of the covariate model)
-    Z_extra <- stats::model.matrix(stats::reformulate(covariates), stats::model.frame(stats::reformulate(covariates), pheno,
-                                   na.action = stats::na.pass))[, -1, drop = FALSE]
-    Z_extra <- sweep(Z_extra, 2, colMeans(Z_extra, na.rm = TRUE))
+    Z_extra <- .covariate_columns(covariates, pheno)
   }
 
   radii <- if (is.null(k)) sort(unique(r)) else NA

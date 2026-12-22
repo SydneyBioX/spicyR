@@ -82,9 +82,7 @@ kontextualEngine <- function(cells,
   if (!is.null(covariates)) {
     miss <- setdiff(covariates, names(pheno))
     if (length(miss)) stop("covariates not found: ", paste(miss, collapse = ", "), call. = FALSE)
-    Z_extra <- stats::model.matrix(stats::reformulate(covariates), stats::model.frame(stats::reformulate(covariates), pheno,
-                                   na.action = stats::na.pass))[, -1, drop = FALSE]
-    Z_extra <- sweep(Z_extra, 2, colMeans(Z_extra, na.rm = TRUE))
+    Z_extra <- .covariate_columns(covariates, pheno)
   }
 
   sv <- if (survival) .cell_survival_setup(ctx, pheno, Z_extra)

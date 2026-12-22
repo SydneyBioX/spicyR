@@ -190,6 +190,19 @@
              call. = FALSE)
 }
 
+## The centred design columns of the covariates, one row per image; NA where a covariate is missing. Unused factor levels are
+## dropped: their columns of zeros would make the design of every pair rank deficient.
+.covariate_columns <- function(covariates, pheno) {
+    d <- droplevels(as.data.frame(pheno)[covariates])
+    one <- vapply(d, function(v) length(unique(v[!is.na(v)])) < 2L, NA)
+    if (any(one))
+        stop("covariates with a single value in the data cannot be adjusted for: ", paste(covariates[one], collapse = ", "),
+             ".", call. = FALSE)
+    f <- stats::reformulate(paste0("`", covariates, "`"))
+    Z <- stats::model.matrix(f, stats::model.frame(f, d, na.action = stats::na.pass))[, -1, drop = FALSE]
+    sweep(Z, 2, colMeans(Z, na.rm = TRUE))
+}
+
 #' A format SummarizedExperiment and data.frame objects into a canonical form.
 #'
 #' @importFrom methods is
