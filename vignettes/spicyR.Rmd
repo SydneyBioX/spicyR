@@ -80,12 +80,12 @@ knitr::include_graphics("../man/figures/spicyR_overview.png")
 
 # Installation
 
-spicyR 2.0, described here, is in the development version of Bioconductor and will be in its next release. Install
-it with BiocManager, using Bioconductor devel, or from GitHub:
+spicyR 2, described here, is in Bioconductor 3.24 and later. Install it with BiocManager, or the latest development
+version from GitHub:
 
 ```{r install, eval = FALSE}
 if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
-BiocManager::install("spicyR", version = "devel")
+BiocManager::install("spicyR")
 
 # or, from GitHub
 BiocManager::install("SydneyBioX/spicyR")
@@ -520,7 +520,7 @@ fraction with a radius, the neighbours shared by nearby cells are counted from 5
 `selfVariance = "exact"` counts them for every cell. With the extra
 fraction, an image whose room on the pair's side is below one cell is not used. A radius where a group's effective patients fall below the smaller of three and half
 its patients at that radius, because a few patients carry nearly all of its weight, is not tested. This is designed to keep false positives near the nominal rate even
-with modest numbers of patients. A paper describing the method is in preparation.
+with modest numbers of patients. The method is described in full by @dohadwalla2026spicyr.
 
 # Small studies
 
@@ -541,6 +541,8 @@ pair of cell types, whether the fraction of `to` cells with at least one `from` 
 random labelling of the cells in each image, differed between ER+ and ER− patients, with patients as the units of
 analysis. P-values were adjusted across pairs by the Benjamini–Hochberg
 method." Show a per-patient plot (`spicyBoxPlot()`) and an image of the pair (`plotImage()`) alongside the p-value.
+
+If you use the default test, please cite @dohadwalla2026spicyr; for `method = "image"`, cite @canete2022spicyr.
 
 ```{r citation}
 citation("spicyR")

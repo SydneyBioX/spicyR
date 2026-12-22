@@ -1,6 +1,6 @@
 url: https://sydneybiox.github.io/spicyR/
 
-# spicyR 2 is built into /dev/ until it is released, so the live site keeps documenting the release.
+# The devel branch builds /dev/; the release branch (RELEASE_3_24) builds the main site.
 development:
   mode: devel
 

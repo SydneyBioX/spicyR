@@ -721,7 +721,7 @@ getProp <- function(cells, feature = "cellType", imageID = "imageID") {
       cat("\nFollow-up comparisons of the ", length(unique(.cell_labels(fu))), " pairs called at alpha = ", df$alpha,
           ": ", sum(fu$significant, na.rm = TRUE), " of ", sum(!is.na(fu$p_value)),
           " significant at the Benjamini-Bogomolov level. See topFollowUps().", sep = "")
-    cat("\nSee topPairs().\n")
+    cat("\nSee topPairs(). To cite the test: citation(\"spicyR\").\n")
     return(invisible(df))
   }
   pval <- as.data.frame(df$p.value)
