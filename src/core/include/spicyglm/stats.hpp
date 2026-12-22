@@ -541,6 +541,9 @@ struct PairTests {
   std::vector<ImageRows> rows;
   std::vector<std::vector<double>> image_weight;
   std::vector<std::vector<double>> group_weight;   // the unadjusted test's group_weight (empty when not done)
+  // one radius with something to adjust for, per pair: each unit's CR2 contribution to the main test's difference
+  // (unit-code order; sum of squares = se^2 with the CR2 variance); empty when the pair was not tested
+  std::vector<std::vector<double>> influence;
   // several radii, per pair with at least one radius tested: the radius chosen (0-based; -1 for none), the
   // combined p of the main and of the unadjusted test, and the main test's p at the chosen radius
   // (comb_u_p only when there is something to adjust for, else NaN); comb_converged: whether the main test's

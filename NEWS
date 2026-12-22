@@ -1,3 +1,12 @@
+CHANGES IN VERSION 2.1.5
+--------------------------
+
+    o spicy() returns $unitInfluence, each patient's CR2 contribution to every test, for adjusted tests (covariates or
+      adjustAbundance), a continuous condition and more than two conditions (one row per pair and level) as well as for
+      survival outcomes, at one radius. No test changes, and fits of two conditions without adjustment are as before.
+    o testCorrelation() takes these fits (method = "cr2").
+    o The error for a subject whose samples have different conditions says what to do instead.
+
 CHANGES IN VERSION 2.1.4
 --------------------------
 

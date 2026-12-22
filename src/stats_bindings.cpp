@@ -438,9 +438,10 @@ List stats_pair_tests(List a, List b, List self_var, bool allocation, bool knn, 
   auto ke = [&](const std::vector<double>& v) { NumericVector x(v.begin(), v.end()); x.attr("dim") = Dimension(ne, K, P); return x; };
   CharacterVector reason(r.design_reason.begin(), r.design_reason.end());
   reason.attr("dim") = Dimension(K, P);
-  List rows(P), weight(P), group_weight(P);
+  List rows(P), weight(P), group_weight(P), influence(P);
   for (int p = 0; p < P; ++p) {
     rows[p] = rows_list(r.rows[p]); weight[p] = nv(r.image_weight[p]); group_weight[p] = nv(r.group_weight[p]);
+    influence[p] = nv(r.influence[p]);
   }
   IntegerVector best(P);
   for (int p = 0; p < P; ++p) best[p] = r.best[p] < 0 ? NA_INTEGER : r.best[p] + 1;
@@ -456,6 +457,7 @@ List stats_pair_tests(List a, List b, List self_var, bool allocation, bool knn, 
   not_tested.attr("dim") = Dimension(K, P);
   out.push_back(reason, "design_reason"); out.push_back(not_tested, "not_tested"); out.push_back(ke(r.effect), "effect"); out.push_back(ke(r.effect_p), "effect_p");
   out.push_back(rows, "rows"); out.push_back(weight, "image_weight"); out.push_back(group_weight, "group_weight");
+  out.push_back(influence, "influence");
   out.push_back(best, "best");
   out.push_back(nv(r.comb_p), "comb_p"); out.push_back(nv(r.comb_p_best), "comb_p_best");
   out.push_back(nv(r.comb_u_p), "comb_u_p");

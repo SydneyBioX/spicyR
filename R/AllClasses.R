@@ -15,7 +15,7 @@
 #'     \code{log_hr_se} (model-based and approximate), \code{n_deaths}, \code{not_tested} and, with
 #'     \code{adjustAbundance = TRUE}, the p-value and hazard ratio without it. With several radii: \code{r}, the radius with the strongest evidence, and
 #'     \code{p_value_best_radius}; with \code{combine = "maxT"}, \code{maxT_converged} (whether the max-T p-value met
-#'     its error target of about 0.1\%).}
+#'     its error target, a relative error of about 0.001).}
 #'   \item{\code{radiusResults}}{with several radii, the table at every radius.}
 #'   \item{\code{followUpResults}, \code{alpha}}{with more than two conditions, the follow-up comparisons of two
 #'     levels for the pairs called by the overall test at level \code{alpha} (see \code{\link{topFollowUps}}).}
@@ -29,10 +29,11 @@
 #'   \item{\code{conditionInformation}}{with two conditions, a matrix with one row per pair and one column per
 #'     condition: the condition's information in the pair's test (the sum of the weights of its patients), so that an image's
 #'     weight times it is the image's weight on the scale of the model (see \code{\link{testCorrelation}}).}
-#'   \item{\code{unitInfluence}}{with a survival outcome, a matrix with one row per pair and one column per patient
-#'     (per image without a \code{subject}):
-#'     the CR2 contribution of the patient to the score coefficient of the pair (their squares sum to the square of
-#'     \code{score_se}; 0 for a patient with no outcome or no image row in the pair, \code{NA} for a pair not tested; see
+#'   \item{\code{unitInfluence}}{with a survival outcome, a continuous condition, more than two conditions or an adjusted
+#'     test, at one radius: a matrix with one row per row of \code{cellResults} and one column per patient (per image
+#'     without a \code{subject}), the CR2 contribution of the patient to the test of \code{p_value} (with
+#'     \code{variance = "cr2"}, their squares sum to the square of its standard error, \code{se} or \code{score_se}; 0
+#'     for a patient with no outcome or no image row in the pair, \code{NA} for a pair not tested; see
 #'     \code{\link{testCorrelation}}).}
 #'   \item{\code{coefficient}, \code{p.value}, \code{se}, \code{statistic}, \code{df}}{matrices with one row per
 #'     pair, as for the image method: the reference excess and the differences, and their tests.}

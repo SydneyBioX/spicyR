@@ -162,7 +162,7 @@ PairTests pair_tests(const PairTestInput& in) {
   res.not_tested.assign(PK, std::string());
   res.effect.assign(PK * ne, kNaN); res.effect_p.assign(PK * ne, kNaN);
   res.rows.assign(P, ImageRows()); res.image_weight.assign(P, std::vector<double>());
-  res.group_weight.assign(P, std::vector<double>());
+  res.group_weight.assign(P, std::vector<double>()); res.influence.assign(P, std::vector<double>());
   res.best.assign(P, -1); res.comb_p.assign(P, kNaN); res.comb_p_best.assign(P, kNaN); res.comb_u_p.assign(P, kNaN);
   res.comb_converged.assign(P, -1);
 
@@ -268,6 +268,7 @@ PairTests pair_tests(const PairTestInput& in) {
           }
         }
       }
+      if (adjusting && K == 1 && std::isfinite(res.p[o])) res.influence[pr] = *influence;
       if (several) {
         at.push_back(k);
         // the unadjusted test's t is its skewness-corrected t (excess_test), so that t and p agree

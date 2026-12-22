@@ -82,16 +82,10 @@ test_that("cellWeights, the count effect, k and Kontextual give the correlation 
 })
 
 test_that("testCorrelation() refuses fits whose tests it cannot rebuild", {
-  expect_error(testCorrelation(spicy(cells, condition = "condition", subject = "patient", r = 30, from = "tumour",
-                                     adjustAbundance = TRUE)), "unadjusted")
   expect_error(testCorrelation(spicy(cells, condition = "condition", subject = "patient", r = c(20, 30),
                                      from = "tumour")), "one radius")
   expect_error(testCorrelation(spicy(cells, condition = "condition", subject = "patient", r = 30, from = "tumour",
                                      variance = "hartung_knapp")), "cr2")
-  cells$stage <- c("I", "II", "III")[match(cells$patient, unique(cells$patient)) %% 3 + 1]
-  r3 <- spicy(cells, condition = "stage", subject = "patient", r = 30, from = "tumour", to = c("T", "B"))
-  expect_null(r3$conditionInformation)
-  expect_error(testCorrelation(r3), "two conditions")
   expect_error(testCorrelation(res, "permutation", nPermutations = 1), "nPermutations")
   expect_silent(testCorrelation(res, nPermutations = NULL))   # not used by "cr2"
   expect_error(testCorrelation(res, cores = 0), "cores")

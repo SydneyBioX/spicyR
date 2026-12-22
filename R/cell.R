@@ -75,11 +75,17 @@ enumerate_pairs <- function(from, to, all_types, family, parent = NULL) {
 
 .cell_check_groups <- function(ctx, condition) {
   if (isTRUE(ctx$continuous) && any(tapply(ctx$x, ctx$image_unit, function(z) length(unique(z))) > 1L))
-    stop("each subject must have a single value of '", condition, "'.", call. = FALSE)
+    stop("each subject must have a single value of '", condition, "'. ", .cell_repeated_samples(), call. = FALSE)
   if (!isTRUE(ctx$continuous) && !is.null(ctx$image_group) && any(tapply(ctx$image_group, ctx$image_unit, function(z) length(unique(z))) > 1L))
-    stop("each subject must belong to a single '", condition, "' level.", call. = FALSE)
+    stop("each subject must belong to a single '", condition, "' level. ", .cell_repeated_samples(), call. = FALSE)
   ctx
 }
+
+## What to do about a subject whose samples have different conditions (paired or longitudinal samples).
+.cell_repeated_samples <- function()
+  paste0("spicy() compares subjects and has no test within a subject: keep the images of one condition for each subject ",
+         "(for example one time point). Do not give the samples as subjects instead: samples of one subject are not ",
+         "independent.")
 
 ## The per-image table (`imageInfo`): one row per image of the analysis, in its order. Image IDs are the `imageID`
 ## column, or else the row names. Every image needs a row, and every row an image.
@@ -689,7 +695,8 @@ enumerate_pairs <- function(from, to, all_types, family, parent = NULL) {
       .cell_few_effective(stats_effective_units(rg, rg$unit, rg$group, 1L, u$tau2), length(unique(rg$unit)), rules)) {
     out$reason <- "few_effective_units"; return(out)
   }
-  slope <- function(x) list(intercept = x$theta[1], slope = x$estimate, se = x$se, df = x$df, p = x$p, tau2 = x$tau2)
+  slope <- function(x) list(intercept = x$theta[1], slope = x$estimate, se = x$se, df = x$df, p = x$p, tau2 = x$tau2,
+                           influence = x$influence)
   out$ok <- TRUE; out$test <- out$unadjusted <- slope(u)
   d <- .cell_design(ctx, rows, f, adjust, Z_extra)
   if (is.null(d)) return(out)
@@ -871,16 +878,22 @@ enumerate_pairs <- function(from, to, all_types, family, parent = NULL) {
   m
 }
 
-## Survival: each patient's CR2 contribution to every pair's score coefficient (the coefficient of M), pairs x
-## patients (unit order). Its squares sum to the score's squared standard error; 0 for a patient with no row in the pair
-## (or no outcome); NA where the pair was not tested.
+## Each patient's CR2 contribution to every test of the table (its rows, in order: one per pair, and with more than two
+## conditions one per pair and level): tests x patients (unit order). The test is the difference of the conditions, the
+## difference of a level from the reference, the slope of a continuous condition, or the score coefficient (the
+## coefficient of M) of a survival outcome; adjusted, when the table's test is. Its squares sum to the test's squared
+## CR2 standard error; 0 for a patient with no row in the test; NA where the pair was not tested.
 .cell_unit_influence <- function(fits, ctx) {
   m <- length(ctx$unit_labels)
-  out <- t(vapply(fits, function(o) {
-    v <- o$surv$influence
-    if (isTRUE(o$ok) && length(v) == m) v else rep(NA_real_, m) }, numeric(m)))
-  if (m == 1L) out <- t(out)
-  dimnames(out) <- list(vapply(fits, .cell_labels, ""), as.character(ctx$unit_labels))
+  row <- function(x, ok) if (isTRUE(ok) && length(x$influence) == m) x$influence else rep(NA_real_, m)
+  levels <- if (length(ctx$levels) > 2L && !isTRUE(ctx$continuous)) ctx$levels[-1]
+  out <- do.call(rbind, lapply(fits, function(o) {
+    if (!is.null(o$surv)) row(o$surv, o$ok)
+    else if (!is.null(levels)) do.call(rbind, lapply(levels, function(l) row(o$levels_test[[l]], o$ok)))
+    else row(o$test, length(o$test$p) == 1L && is.finite(o$test$p)) }))
+  labels <- vapply(fits, .cell_labels, "")
+  if (!is.null(levels)) labels <- paste(rep(labels, each = length(levels)), levels, sep = "__")
+  dimnames(out) <- list(labels, as.character(ctx$unit_labels))
   out
 }
 
