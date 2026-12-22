@@ -9,11 +9,15 @@
 #'     number of breaks.
 #' @param comparisonGroup A string specifying the name of the outcome group to compare with the base group.
 #' @param colours Vector of colours to use to colour legend.
-#' @param marksToPlot Vector of marks to include in plot.
+#' @param marksToPlot Vector of marks to include in plot, in the order to draw them (the first at the top and at the
+#'   left), for example to put related cell types together. By default every mark, in alphabetical order in a bubble plot.
 #' @param cutoff significance threshold for circles in bubble plot.
 #' @param contextColours Used for \code{\link[Statial]{Kontextual}} results. A named list specifying the colours for each context.
 #'  By default the Tableau colour palette is used.
 #' @param contextLabels Used for \code{\link[Statial]{Kontextual}} results. A named list to change the default labels for each context.
+#' @param minP Bubble plot: p-values below `minP` are drawn at the size of `minP`, so that a few very small ones do not
+#'   shrink every other bubble. With `minP = 0.001`, every (adjusted, with `fdr = TRUE`) p-value of 0.001 or less has the
+#'   largest bubble. The default, 0, is no limit. Only the sizes change; for the heatmap use `breaks`.
 #'
 #' @details
 #' The heatmap has a tile for each pair, `from` in the rows and `to` in the columns. A tile's colour is the
@@ -52,8 +56,12 @@ signifPlot <- function(results,
                        marksToPlot = NULL,
                        cutoff = 0.05,
                        contextColours = NULL,
-                       contextLabels = waiver()) {
+                       contextLabels = waiver(),
+                       minP = 0) {
 
+  if (!is.numeric(minP) || length(minP) != 1 || is.na(minP) || minP < 0 || minP >= 1) {
+    stop("`minP` must be one number, at least 0 and below 1.", call. = FALSE)
+  }
   if (is.null(comparisonGroup)) {
     coef <- 2
   } else if (is.numeric(results$condition)) {
@@ -68,6 +76,8 @@ signifPlot <- function(results,
   ))
 
 
+  # the order asked for, if any (NULL: alphabetical in the bubble plots)
+  markOrder <- if (!is.null(marksToPlot)) unique(as.character(marksToPlot))
   if (is.null(marksToPlot)) marksToPlot <- marks
 
 
@@ -85,7 +95,8 @@ signifPlot <- function(results,
                  colourGradient = colours,
                  marksToPlot = marksToPlot,
                  contextColours = contextColours,
-                 contextLabels = contextLabels)
+                 contextLabels = contextLabels,
+                 markOrder = markOrder, minP = minP)
     )
   }
 
@@ -95,7 +106,8 @@ signifPlot <- function(results,
       bubblePlot(
         results, fdr, breaks, coef,
         colours = colours, cutoff = cutoff, marksToPlot = marksToPlot,
-        contextColours = contextColours, contextLabels = contextLabels
+        contextColours = contextColours, contextLabels = contextLabels,
+        markOrder = markOrder, minP = minP
       )
     )
   }
@@ -231,7 +243,9 @@ bubblePlot <- function(test,
                        cutoff = 0.05,
                        marksToPlot,
                        contextColours = NULL,
-                       contextLabels = waiver()) {
+                       contextLabels = waiver(),
+                       markOrder = NULL,
+                       minP = 0) {
 
 
 
@@ -275,7 +289,7 @@ bubblePlot <- function(test,
     sigLab <- paste0("BH-adjusted p-value < ", cutoff)
   }
 
-  size <- -log10(pvalue)
+  size <- -log10(pmax(pvalue, minP))
 
 
   df <- data.frame(
@@ -294,6 +308,11 @@ bubblePlot <- function(test,
 
   df$cellTypeA <- droplevels(df$cellTypeA)
   df$cellTypeB <- droplevels(df$cellTypeB)
+  # the bubbles are drawn at the levels' positions, so an order is set here and not in the scales
+  if (!is.null(markOrder)) {
+    df$cellTypeA <- factor(df$cellTypeA, levels = rev(intersect(markOrder, levels(df$cellTypeA))))
+    df$cellTypeB <- factor(df$cellTypeB, levels = intersect(markOrder, levels(df$cellTypeB)))
+  }
 
   df.shape <- data.frame(
     cellTypeA = c(NA, NA), cellTypeB = c(NA, NA), size = c(1, 1),
@@ -333,7 +352,8 @@ bubblePlot <- function(test,
       as.integer(df$cellTypeB), df$parent,
       FUN = function(v) as.integer(factor(v, levels = sort(unique(v))))
     )
-    df$cellTypeB_id <- factor(paste(df$parent, df$cellTypeB, sep = "_"))
+    ids <- paste(df$parent, df$cellTypeB, sep = "_")
+    df$cellTypeB_id <- factor(ids, levels = unique(ids[order(df$parent, df$cellTypeB)]))
   } else {
     df$cellTypeB_numeric <- as.numeric(df$cellTypeB)
     df$cellTypeB_id <- df$cellTypeB
@@ -390,6 +410,16 @@ bubblePlot <- function(test,
       )
     )
 
+  # the largest size in the legend stands for every p-value below minP
+  if (any(df$pvalue < minP, na.rm = TRUE)) {
+    cap <- -log10(minP)
+    sizeBreaks <- pretty(c(0, cap), n = 3)
+    sizeBreaks <- c(sizeBreaks[sizeBreaks > 0 & sizeBreaks < 0.9 * cap], cap)
+    sizeLabels <- format(signif(sizeBreaks, 2), trim = TRUE, drop0trailing = TRUE)
+    sizeLabels[length(sizeLabels)] <- paste(sizeLabels[length(sizeLabels)], "or more")
+    plot <- plot + ggplot2::scale_size_continuous(breaks = sizeBreaks, labels = sizeLabels)
+  }
+
   # Plots black circle outlines, only if there are significant results.
   sigRows <- drawn[drawn$sig == "TRUE" & !is.na(drawn$sig), , drop = FALSE]
   if (nrow(sigRows) > 0) {
@@ -438,7 +468,8 @@ bubblePlot <- function(test,
 #' @param contextColours Used for \code{\link[Statial]{Kontextual}} results. A named list specifying the colours for each context.
 #'  By default the Tableau colour palette is used.
 #' @param contextLabels Used for \code{\link[Statial]{Kontextual}} results. A named list to change the default labels for each context.
-#'
+#' @param markOrder The order of the marks, NULL for alphabetical.
+#' @param minP p-values below it are drawn at its size.
 #'
 #' @return A ggplot object.
 #'
@@ -449,7 +480,9 @@ survBubble = function(result,
                       colourGradient = c("#4575B4", "white", "#D73027"),
                       marksToPlot = NULL,
                       contextColours = NULL,
-                      contextLabels = waiver()){
+                      contextLabels = waiver(),
+                      markOrder = NULL,
+                      minP = 0){
 
 
   if(!"survivalResults" %in% names(result)) {
@@ -482,10 +515,14 @@ survBubble = function(result,
   }
 
   plotData$sig <- plotData$p.value < cutoff
-  plotData$logP <- -log10(plotData$p.value)
+  plotData$logP <- -log10(pmax(plotData$p.value, minP))
   plotData$size <- plotData$logP / max(plotData$logP, na.rm = TRUE)
   plotData$from <- factor(plotData$from)
   plotData$to <- factor(plotData$to)
+  if (!is.null(markOrder)) {
+    plotData$from <- factor(plotData$from, levels = rev(intersect(markOrder, levels(plotData$from))))
+    plotData$to <- factor(plotData$to, levels = intersect(markOrder, levels(plotData$to)))
+  }
 
   plot = ggplot2::ggplot(plotData, ggplot2::aes(x = .data$to, y = .data$from)) +
     ggplot2::geom_point(ggplot2::aes(size = pmax(.data$logP / 2, 0.15), colour = .data$coef)) +

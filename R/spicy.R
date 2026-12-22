@@ -48,6 +48,9 @@
   }
   argumentChecks("spicy", user_vals)
 
+  if (.is_class(cells, "SummarizedExperiment") || is.data.frame(cells))
+    .check_reserved_names(c(condition, subject, covariates), imageID, cellType)
+
   # Workers for the per-pair weights and survival models (BiocParallel params are accepted for
   # backward compatibility and converted to a worker count).
   cores <- .n_workers(cores, BPPARAM)
@@ -721,7 +724,7 @@ getProp <- function(cells, feature = "cellType", imageID = "imageID") {
       cat("\nFollow-up comparisons of the ", length(unique(.cell_labels(fu))), " pairs called at alpha = ", df$alpha,
           ": ", sum(fu$significant, na.rm = TRUE), " of ", sum(!is.na(fu$p_value)),
           " significant at the Benjamini-Bogomolov level. See topFollowUps().", sep = "")
-    cat("\nSee topPairs().\n")
+    cat("\nSee topPairs(). To cite the test: citation(\"spicyR\").\n")
     return(invisible(df))
   }
   pval <- as.data.frame(df$p.value)

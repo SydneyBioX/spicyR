@@ -14,7 +14,8 @@ signifPlot(
   marksToPlot = NULL,
   cutoff = 0.05,
   contextColours = NULL,
-  contextLabels = waiver()
+  contextLabels = waiver(),
+  minP = 0
 )
 }
 \arguments{
@@ -33,7 +34,8 @@ number of breaks.}
 
 \item{colours}{Vector of colours to use to colour legend.}
 
-\item{marksToPlot}{Vector of marks to include in plot.}
+\item{marksToPlot}{Vector of marks to include in plot, in the order to draw them (the first at the top and at the
+left), for example to put related cell types together. By default every mark, in alphabetical order in a bubble plot.}
 
 \item{cutoff}{significance threshold for circles in bubble plot.}
 
@@ -41,6 +43,10 @@ number of breaks.}
 By default the Tableau colour palette is used.}
 
 \item{contextLabels}{Used for \code{\link[Statial]{Kontextual}} results. A named list to change the default labels for each context.}
+
+\item{minP}{Bubble plot: p-values below \code{minP} are drawn at the size of \code{minP}, so that a few very small ones do not
+shrink every other bubble. With \code{minP = 0.001}, every (adjusted, with \code{fdr = TRUE}) p-value of 0.001 or less has the
+largest bubble. The default, 0, is no limit. Only the sizes change; for the heatmap use \code{breaks}.}
 }
 \value{
 a ggplot object

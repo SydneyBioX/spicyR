@@ -51,7 +51,7 @@ library(BiocStyle)
 if (!require("BiocManager")) {
   install.packages("BiocManager")
 }
-BiocManager::install("spicyR", version = "devel")   # spicyR 2.0, until the next Bioconductor release
+BiocManager::install("spicyR")
 ```
 
 

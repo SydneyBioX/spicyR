@@ -1,4 +1,4 @@
-CHANGES IN VERSION 2.1.5
+CHANGES IN VERSION 2.1.8
 --------------------------
 
     o spicy() returns $unitInfluence, each patient's CR2 contribution to every test, for adjusted tests (covariates or
@@ -6,9 +6,30 @@ CHANGES IN VERSION 2.1.5
       survival outcomes, at one radius. No test changes, and fits of two conditions without adjustment are as before.
     o testCorrelation() takes these fits (method = "cr2").
     o The error for a subject whose samples have different conditions says what to do instead.
-    o spicy() (cell method) and kontextualEngine() stop when a condition, subject or covariate column is called `x` or
-      `y` (or `imageID` or `cellType` when those are other columns). The cells' coordinates, image or cell type
-      silently took its place before, so a covariate called `x` was not adjusted for.
+    o An unused level of a factor covariate (as after subsetting the images) no longer costs every pair its adjustment.
+    o A covariate with a single value in the data is refused with a message that names it.
+
+CHANGES IN VERSION 2.1.7
+--------------------------
+
+    o spicy() and kontextualEngine() stop when a condition, subject or covariate column is called `x` or `y` (or
+      `imageID` or `cellType` when those are other columns). The cells' coordinates, image or cell type silently took
+      its place before, so a covariate called `x` was not adjusted for. Rename the column and run the test again.
+
+CHANGES IN VERSION 2.1.6
+--------------------------
+
+    o signifPlot() has `minP`: p-values below it are drawn at its size, so that a few very small p-values no longer
+      shrink every other bubble. The default, 0, draws the sizes as before.
+    o signifPlot(): the bubble plot follows the order of `marksToPlot`, as the heatmap did, with the first at the top.
+      It sorted them alphabetically before. Without `marksToPlot` the order is unchanged.
+
+CHANGES IN VERSION 2.1.5
+--------------------------
+
+    o citation("spicyR") gives the paper of the default test, Dohadwalla et al. (2026), bioRxiv,
+      doi:10.64898/2026.11.17.767438, and Canete et al. (2022) for method = "image". The README, the vignettes and ?spicy
+      cite it too, and the printed results of the default test point to citation("spicyR").
 
 CHANGES IN VERSION 2.1.4
 --------------------------
