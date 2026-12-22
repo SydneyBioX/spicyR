@@ -1,3 +1,11 @@
+CHANGES IN VERSION 2.1.6
+--------------------------
+
+    o signifPlot() has `minP`: p-values below it are drawn at its size, so that a few very small p-values no longer
+      shrink every other bubble. The default, 0, draws the sizes as before.
+    o signifPlot(): the bubble plot follows the order of `marksToPlot`, as the heatmap did, with the first at the top.
+      It sorted them alphabetically before. Without `marksToPlot` the order is unchanged.
+
 CHANGES IN VERSION 2.1.5
 --------------------------
 
