@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">spicyR</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.5</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.1.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,7 +50,8 @@
 <span>  marksToPlot <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cutoff <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  contextColours <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  contextLabels <span class="op">=</span> <span class="fu">waiver</span><span class="op">(</span><span class="op">)</span></span>
+<span>  contextLabels <span class="op">=</span> <span class="fu">waiver</span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  minP <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -86,7 +87,8 @@ number of breaks.</p></dd>
 
 
 <dt id="arg-markstoplot">marksToPlot<a class="anchor" aria-label="anchor" href="#arg-markstoplot"></a></dt>
-<dd><p>Vector of marks to include in plot.</p></dd>
+<dd><p>Vector of marks to include in plot, in the order to draw them (the first at the top and at the
+left), for example to put related cell types together. By default every mark, in alphabetical order in a bubble plot.</p></dd>
 
 
 <dt id="arg-cutoff">cutoff<a class="anchor" aria-label="anchor" href="#arg-cutoff"></a></dt>
@@ -100,6 +102,12 @@ By default the Tableau colour palette is used.</p></dd>
 
 <dt id="arg-contextlabels">contextLabels<a class="anchor" aria-label="anchor" href="#arg-contextlabels"></a></dt>
 <dd><p>Used for <code>Kontextual</code> results. A named list to change the default labels for each context.</p></dd>
+
+
+<dt id="arg-minp">minP<a class="anchor" aria-label="anchor" href="#arg-minp"></a></dt>
+<dd><p>Bubble plot: p-values below <code>minP</code> are drawn at the size of <code>minP</code>, so that a few very small ones do not
+shrink every other bubble. With <code>minP = 0.001</code>, every (adjusted, with <code>fdr = TRUE</code>) p-value of 0.001 or less has the
+largest bubble. The default, 0, is no limit. Only the sizes change; for the heatmap use <code>breaks</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
