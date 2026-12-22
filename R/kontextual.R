@@ -63,6 +63,7 @@ kontextualEngine <- function(cells,
   if (length(r) != 1L) stop("give one radius `r`: several radii are not supported for Kontextual.", call. = FALSE)
   weighted <- !is.null(cellWeights)
   if (weighted && labelClustering) stop("`labelClustering` is not available with `cellWeights`.", call. = FALSE)
+  .check_reserved_names(c(condition, subject, covariates), imageID, cellType)
   # the weights follow the input order of the cells
   cells <- .format_data(cells, imageID, cellType, spatialCoords, FALSE, sort = !weighted)
   if (weighted) memb <- .membership(cellWeights, nrow(cells), cells$cellType)

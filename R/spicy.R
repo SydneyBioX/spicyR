@@ -48,6 +48,9 @@
   }
   argumentChecks("spicy", user_vals)
 
+  if (.is_class(cells, "SummarizedExperiment") || is.data.frame(cells))
+    .check_reserved_names(c(condition, subject, covariates), imageID, cellType)
+
   # Workers for the per-pair weights and survival models (BiocParallel params are accepted for
   # backward compatibility and converted to a worker count).
   cores <- .n_workers(cores, BPPARAM)

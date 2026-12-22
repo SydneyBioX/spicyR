@@ -179,6 +179,17 @@
             call. = FALSE)
 }
 
+## .format_data() writes the coordinates, image and cell type to the columns x, y, imageID and cellType, over any
+## column of that name. A condition, subject or covariate (names) must not be one of them: its values would be replaced.
+.check_reserved_names <- function(names, imageID, cellType) {
+    taken <- c("x", "y", if (imageID != "imageID") "imageID", if (cellType != "cellType") "cellType")
+    clash <- intersect(names, taken)
+    if (length(clash))
+        stop("spicy() uses the column name", if (length(clash) > 1) "s", " ", paste0("`", clash, "`", collapse = ", "),
+             " for the cells' coordinates, image or cell type: rename your condition, subject or covariate column.",
+             call. = FALSE)
+}
+
 #' A format SummarizedExperiment and data.frame objects into a canonical form.
 #'
 #' @importFrom methods is
