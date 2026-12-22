@@ -1,8 +1,8 @@
 url: https://sydneybiox.github.io/spicyR/
 
-# spicyR 2 is built into /dev/ until it is released, so the live site keeps documenting the release.
+# The release branch builds the main site; the devel branch builds /dev/.
 development:
-  mode: devel
+  mode: release
 
 # The look of the SydneyBioX Spatial Playbook (Quarto's cosmo theme, a light navbar with an orange-red rule;
 # pkgdown/extra.css) and of spicyR 1.x (cosmo).

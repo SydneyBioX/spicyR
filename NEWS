@@ -1,3 +1,10 @@
+CHANGES IN VERSION 2.0.4
+--------------------------
+
+    o citation("spicyR") gives the paper of the default test, Dohadwalla et al. (2026), bioRxiv,
+      doi:10.64898/2026.11.17.767438, and Canete et al. (2022) for method = "image". The README, the vignettes and ?spicy
+      cite it too, and the printed results of the default test point to citation("spicyR").
+
 CHANGES IN VERSION 2.0.3
 --------------------------
 

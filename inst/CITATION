@@ -1,10 +1,28 @@
+citHeader("To cite spicyR in publications, please cite the paper of the test you used:")
+
 bibentry(bibtype = "Article",
+         key = "dohadwalla2026spicyr",
+         title = "{spicyR enables robust, well-powered co-localisation tests in large spatial omics cohorts}",
+         author = c(person("Sadiq", "Dohadwalla"),
+                    person("Shreya", "Rao"),
+                    person("Farhan", "Ameen"),
+                    person("Elijah", "Willie"),
+                    person(c("John", "T."), "Ormerod"),
+                    person("Ellis", "Patrick")
+                    ),
+         year = "2026",
+         journal = "bioRxiv",
+         doi = "10.64898/2026.11.17.767438",
+         header = "The default test of spicyR 2, spicy():")
+
+bibentry(bibtype = "Article",
+         key = "canete2022spicyr",
          title = "{spicyR: spatial analysis of in situ cytometry data in R}",
-         author = c(person("Nicolas", "Canete"),
-                    person("Sourish", "Iyengar"),
-                    person("John", "Ormerod"),
+         author = c(person(c("Nicolas", "P."), "Canete"),
+                    person(c("Sourish", "S."), "Iyengar"),
+                    person(c("John", "T."), "Ormerod"),
                     person("Heeva", "Baharlou"),
-                    person("Andrew", "Harman"),
+                    person(c("Andrew", "N."), "Harman"),
                     person("Ellis", "Patrick")
                     ),
          year = "2022",
@@ -13,4 +31,4 @@ bibentry(bibtype = "Article",
          pages = "3099--3105",
          journal = "Bioinformatics",
          doi = "10.1093/bioinformatics/btac268",
-         header = "To cite spicyR in publications please use:")
+         header = "The original image-level test, spicy(method = \"image\"), the default before spicyR 2:")
