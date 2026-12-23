@@ -15,3 +15,4 @@
 \.gcda$
 \.gcno$
 ^\.git$
+^skills$

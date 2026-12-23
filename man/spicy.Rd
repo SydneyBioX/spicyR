@@ -58,7 +58,7 @@ to the null Cox model and to the model of the effect, see Details).}
 store, \code{spatialCoords} is either two \code{obs} columns or the name of one \code{obsm} array (its first two columns).}
 
 \item{r}{Radius (or radii) of the neighbourhood, in the units of the coordinates. Cell method: one
-radius (default 50), or several to be combined by \code{combine} (two conditions only; a survival outcome takes one
+radius (default 50, which suits micrometres), or several to be combined by \code{combine} (two conditions only; a survival outcome takes one
 radius). Image method: the radii of the L function (default 20, 50 and 100).}
 
 \item{from, to}{Cell types to test (all ordered pairs by default).}
@@ -202,8 +202,9 @@ among the cells that are not \code{from} cells. The effect (\code{effect = "frac
 (more \code{to} cells next to \code{from} cells than q over all images together) it is (observed share - q) / (1 - q):
 if a fraction f of the \code{to} cells were moved next to \code{from} cells, the effect is f. For a pair that avoids
 it is (observed share - q) / q: if a fraction f of the \code{to} cells that would have a \code{from} cell nearby were
-moved away, the effect is -f. Either way it does not depend on how many \code{from} cells there are or how
-densely they are packed. The side is chosen once per pair from all images with a condition, without the
+moved away, the effect is -f. Either way it does not depend on how densely the \code{from} cells are
+packed. It does not depend on how many there are either when the \code{to} cells are otherwise mixed at random; when both
+types share a part of the tissue, it also grows with the number of \code{from} cells. The side is chosen once per pair from all images with a condition, without the
 conditions, and is reported in the \code{side} column. \code{effect = "count"} gives the number of extra \code{from}
 cells within \code{r} of each \code{to} cell instead; it also reflects how many \code{from} cells surround a \code{to} cell
 (depth of infiltration), but it grows with how densely the \code{from} cells are packed, so a change in

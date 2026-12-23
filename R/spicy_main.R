@@ -11,8 +11,9 @@
 #' (more `to` cells next to `from` cells than q over all images together) it is (observed share - q) / (1 - q):
 #' if a fraction f of the `to` cells were moved next to `from` cells, the effect is f. For a pair that avoids
 #' it is (observed share - q) / q: if a fraction f of the `to` cells that would have a `from` cell nearby were
-#' moved away, the effect is -f. Either way it does not depend on how many `from` cells there are or how
-#' densely they are packed. The side is chosen once per pair from all images with a condition, without the
+#' moved away, the effect is -f. Either way it does not depend on how densely the `from` cells are
+#' packed. It does not depend on how many there are either when the `to` cells are otherwise mixed at random; when both
+#' types share a part of the tissue, it also grows with the number of `from` cells. The side is chosen once per pair from all images with a condition, without the
 #' conditions, and is reported in the `side` column. `effect = "count"` gives the number of extra `from`
 #' cells within `r` of each `to` cell instead; it also reflects how many `from` cells surround a `to` cell
 #' (depth of infiltration), but it grows with how densely the `from` cells are packed, so a change in
@@ -134,7 +135,7 @@
 #' @param imageID,cellType,spatialCoords Column names of the image, cell type and coordinates. For a Zarr
 #'   store, `spatialCoords` is either two `obs` columns or the name of one `obsm` array (its first two columns).
 #' @param r Radius (or radii) of the neighbourhood, in the units of the coordinates. Cell method: one
-#'   radius (default 50), or several to be combined by `combine` (two conditions only; a survival outcome takes one
+#'   radius (default 50, which suits micrometres), or several to be combined by `combine` (two conditions only; a survival outcome takes one
 #'   radius). Image method: the radii of the L function (default 20, 50 and 100).
 #' @param from,to Cell types to test (all ordered pairs by default).
 #' @param method `"cell"` (spicyR v2, the default) or `"image"` (spicyR v1, the original spicyR test).
@@ -327,9 +328,13 @@ spicy <- function(cells,
     }
   }
   from_store <- .is_store(cells)
-  if (missing(method) && (!is.null(dots$alternateResult) || !is.null(dots$sigma))) {
+  if (missing(method) && !is.null(dots$alternateResult)) {
     method <- "image"
-    message("`alternateResult` / `sigma` given: using method = \"image\" (the original spicyR test).")
+    message("`alternateResult` given: using method = \"image\" (the original spicyR test).")
+  } else if (missing(method) && !is.null(dots$sigma)) {
+    method <- "image"
+    message("`sigma` belongs to the original spicyR test, so that test is used (method = \"image\"). For the current test, ",
+            "leave out `sigma` and give one radius, e.g. r = ", .first_radius(r, dots$Rs), ".")
   }
   method <- match.arg(method)
   if (from_store && method == "image")
@@ -357,8 +362,16 @@ spicy <- function(cells,
             "each cell and uses no window.", call. = FALSE)
     dots[win] <- NULL
   }
-  if (length(dots)) stop("arguments not used by method = \"cell\": ", paste(names(dots), collapse = ", "),
-                         ". They belong to method = \"image\".", call. = FALSE)
+  if (is.null(dots$sigma)) dots$sigma <- NULL
+  if (!is.null(dots$Rs))
+    stop("`Rs` is now `r`: use r = ", .first_radius(dots$Rs), " (one radius is enough).", call. = FALSE)
+  if (length(dots)) {
+    old <- intersect(names(dots), names(formals(.spicyImage)))
+    new <- setdiff(names(dots), old)
+    stop(if (length(new)) paste0("unknown arguments: ", paste(new, collapse = ", "), ". "),
+         if (length(old)) paste0("not used by the current test: ", paste(old, collapse = ", "), ". Leave them out. ",
+                                 "They belong to method = \"image\", the original spicyR test."), call. = FALSE)
+  }
   combine <- match.arg(combine); variance <- match.arg(variance); effect <- match.arg(effect)
   if (effect == "allocation") effect <- "fraction"
   if (is.null(r) && is.null(k)) r <- 50
@@ -717,4 +730,10 @@ spicy <- function(cells,
   out$k <- k
   out$effect <- effect
   methods::new("SpicyResults", out)
+}
+
+# The first radius the user gave (as `r` or spicyR 1's `Rs`), to suggest in a message; 50, the default, if none.
+.first_radius <- function(...) {
+  given <- unlist(list(...))
+  if (length(given)) given[1] else 50
 }

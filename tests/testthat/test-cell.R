@@ -1024,3 +1024,12 @@ test_that("the cell method warns on spicyR 1's BPPARAM, nCores and window and st
   expect_error(spicy(d, condition = "condition", subject = "patient", r = 30, from = "tumour", to = "T",
                      minLambda = 0.05), "They belong to method")
 })
+
+test_that("arguments of spicyR 1 say what to use now", {
+  d <- data.frame(imageID = rep(1:6, each = 60), condition = rep(c("a", "b"), each = 180),
+                  cellType = rep(c("A", "B"), 180), x = rep(1:10, 36), y = rep(1:6, each = 10, times = 6))
+  expect_error(spicy(d, condition = "condition", Rs = c(3, 5)), "`Rs` is now `r`: use r = 3")
+  expect_error(spicy(d, condition = "condition", r = 3, nonsense = 1), "unknown arguments: nonsense")
+  expect_silent(spicy(d, condition = "condition", r = 3, sigma = NULL))
+  expect_message(try(spicy(d, condition = "condition", r = 3, sigma = 5), silent = TRUE), "leave out `sigma`")
+})
