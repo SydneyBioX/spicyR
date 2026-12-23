@@ -87,10 +87,10 @@ spicy(
 - r:
 
   Radius (or radii) of the neighbourhood, in the units of the
-  coordinates. Cell method: one radius (default 50), or several to be
-  combined by `combine` (two conditions only; a survival outcome takes
-  one radius). Image method: the radii of the L function (default 20, 50
-  and 100).
+  coordinates. Cell method: one radius (default 50, which suits
+  micrometres), or several to be combined by `combine` (two conditions
+  only; a survival outcome takes one radius). Image method: the radii of
+  the L function (default 20, 50 and 100).
 
 - from, to:
 
@@ -335,23 +335,26 @@ from) `from` cells**. For a pair that attracts (more `to` cells next to
 cells, the effect is f. For a pair that avoids it is (observed share -
 q) / q: if a fraction f of the `to` cells that would have a `from` cell
 nearby were moved away, the effect is -f. Either way it does not depend
-on how many `from` cells there are or how densely they are packed. The
-side is chosen once per pair from all images with a condition, without
-the conditions, and is reported in the `side` column. `effect = "count"`
-gives the number of extra `from` cells within `r` of each `to` cell
-instead; it also reflects how many `from` cells surround a `to` cell
-(depth of infiltration), but it grows with how densely the `from` cells
-are packed, so a change in packing alone can appear as a change in
-co-localisation. Images are combined within patients and patients within
-conditions by a frailty GEE with a second random effect for the images
-of a patient (each image is weighted by 1 / (its sampling variance + the
-between-image variance), so one large image cannot outweigh the
-patient's other images), and the difference between conditions is tested
-with a CR2 cluster-robust variance on Satterthwaite degrees of freedom,
-with **patients (`subject`) as the units**. The difference is adjusted
-for any `covariates`, and, with `adjustAbundance = TRUE`, for the log
-share of the `from` type in each image; the unadjusted test is then
-reported alongside (`unadjusted_*` columns).
+on how densely the `from` cells are packed. It does not depend on how
+many there are either when the `to` cells are otherwise mixed at random;
+when both types share a part of the tissue, it also grows with the
+number of `from` cells. The side is chosen once per pair from all images
+with a condition, without the conditions, and is reported in the `side`
+column. `effect = "count"` gives the number of extra `from` cells within
+`r` of each `to` cell instead; it also reflects how many `from` cells
+surround a `to` cell (depth of infiltration), but it grows with how
+densely the `from` cells are packed, so a change in packing alone can
+appear as a change in co-localisation. Images are combined within
+patients and patients within conditions by a frailty GEE with a second
+random effect for the images of a patient (each image is weighted by 1 /
+(its sampling variance + the between-image variance), so one large image
+cannot outweigh the patient's other images), and the difference between
+conditions is tested with a CR2 cluster-robust variance on Satterthwaite
+degrees of freedom, with **patients (`subject`) as the units**. The
+difference is adjusted for any `covariates`, and, with
+`adjustAbundance = TRUE`, for the log share of the `from` type in each
+image; the unadjusted test is then reported alongside (`unadjusted_*`
+columns).
 
 An adjustment that differs between a patient's images (the `from` type's
 share, or an image-level covariate) can relate to the effect differently

@@ -115,7 +115,7 @@ store, <code>spatialCoords</code> is either two <code>obs</code> columns or the 
 
 <dt id="arg-r">r<a class="anchor" aria-label="anchor" href="#arg-r"></a></dt>
 <dd><p>Radius (or radii) of the neighbourhood, in the units of the coordinates. Cell method: one
-radius (default 50), or several to be combined by <code>combine</code> (two conditions only; a survival outcome takes one
+radius (default 50, which suits micrometres), or several to be combined by <code>combine</code> (two conditions only; a survival outcome takes one
 radius). Image method: the radii of the L function (default 20, 50 and 100).</p></dd>
 
 
@@ -289,8 +289,9 @@ among the cells that are not <code>from</code> cells. The effect (<code>effect =
 (more <code>to</code> cells next to <code>from</code> cells than q over all images together) it is (observed share - q) / (1 - q):
 if a fraction f of the <code>to</code> cells were moved next to <code>from</code> cells, the effect is f. For a pair that avoids
 it is (observed share - q) / q: if a fraction f of the <code>to</code> cells that would have a <code>from</code> cell nearby were
-moved away, the effect is -f. Either way it does not depend on how many <code>from</code> cells there are or how
-densely they are packed. The side is chosen once per pair from all images with a condition, without the
+moved away, the effect is -f. Either way it does not depend on how densely the <code>from</code> cells are
+packed. It does not depend on how many there are either when the <code>to</code> cells are otherwise mixed at random; when both
+types share a part of the tissue, it also grows with the number of <code>from</code> cells. The side is chosen once per pair from all images with a condition, without the
 conditions, and is reported in the <code>side</code> column. <code>effect = "count"</code> gives the number of extra <code>from</code>
 cells within <code>r</code> of each <code>to</code> cell instead; it also reflects how many <code>from</code> cells surround a <code>to</code> cell
 (depth of infiltration), but it grows with how densely the <code>from</code> cells are packed, so a change in

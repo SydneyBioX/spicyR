@@ -48,19 +48,23 @@ For your own data,
 accepts a `SpatialExperiment`, a `SingleCellExperiment` or a
 `data.frame`. It looks for the columns `imageID` and `cellType` (name
 yours with `imageID =` and `cellType =`) and takes coordinates from
-`spatialCoords()`, or from columns `x` and `y`. A pair `from` → `to`
-asks whether `to` cells are placed near `from` cells more than other
-cells are: the extra fraction of `to` cells with a `from` cell nearby
-(`effect = "count"` gives the number of extra `from` cells around each
-`to` cell instead).
+`spatialCoords()`, or from columns `x` and `y`. The radius `r` is in the
+units of the coordinates (the default, 50, suits micrometres).
+
+**Reading a pair.** `from` → `to` is about the `to` cells: `T cells` →
+`HR- Ki67+` asks how often proliferating tumour cells have a T cell
+nearby. The effect is the extra fraction of `to` cells with a `from`
+cell nearby, beyond what you would expect if the cells were mixed at
+random (`effect = "count"` gives the number of extra `from` cells around
+each `to` cell instead).
 
 ## What you get
 
 - A table with one row per pair of cell types: the extra fraction of
   `to` cells next to `from` cells in each group, the difference, a
   p-value and an FDR-adjusted p-value. Each `to` cell counts once,
-  however many `from` cells are beside it, so more numerous or more
-  tightly packed `from` cells do not inflate the effect.
+  however many `from` cells are beside it, so more tightly packed `from`
+  cells do not inflate the effect.
 - A plot of every pair at once, the per-image values behind any pair
   (interactive, to find the images worth looking at), and a plot of any
   image.

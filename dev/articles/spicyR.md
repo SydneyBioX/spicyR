@@ -25,13 +25,13 @@ would put them. For a pair whose `to` cells avoid the `from` cells
 measured the other way: -0.2 means as if a fifth of the `to` cells that
 chance would put next to a `from` cell had been moved away. Each `to`
 cell counts once, however many `from` cells are beside it, so more
-numerous or more tightly packed `from` cells do not inflate the effect.
-Because the comparison uses only the cells that are actually there,
-empty regions such as holes or air spaces, and uneven cell density, do
-not by themselves create a signal (artefacts that affect one cell type
-more than others are not removed). spicyR then compares the effect
-between groups of patients, treating patients, not images or cells, as
-the units of the test.
+tightly packed `from` cells do not inflate the effect. Because the
+comparison uses only the cells that are actually there, empty regions
+such as holes or air spaces, and uneven cell density, do not by
+themselves create a signal (artefacts that affect one cell type more
+than others are not removed). spicyR then compares the effect between
+groups of patients, treating patients, not images or cells, as the units
+of the test.
 
 **Pairs are directional.** Tumour cells → T cells asks whether T cells
 are placed near tumour cells (the extra fraction of T cells with a
@@ -49,13 +49,12 @@ samples with functional models, and *panoramic* compares a
 co-localisation statistic across samples. spicyR is built for the
 comparison between groups of patients: it measures co-localisation
 against random labelling of the cells actually present, on a scale that
-more numerous or more tightly packed cells do not inflate, treats
-patients as the units, and uses a test designed to keep false positives
-at the nominal rate with modest numbers of patients. It also relates
-co-localisation to survival. It works alongside other SydneyBioX
-packages: per-image statistics from *Statial* can be compared between
-groups with spicyR’s image-level test, and *lisaClust* finds spatial
-regions.
+more tightly packed cells do not inflate, treats patients as the units,
+and uses a test designed to keep false positives at the nominal rate
+with modest numbers of patients. It also relates co-localisation to
+survival. It works alongside other SydneyBioX packages: per-image
+statistics from *Statial* can be compared between groups with spicyR’s
+image-level test, and *lisaClust* finds spatial regions.
 
 ![The pair T cells → proliferating tumour cells. For each proliferating
 tumour cell (red, the \`to\` type), spicyR checks whether a T cell
@@ -978,10 +977,10 @@ sessionInfo()
 #>  [13] png_0.1-9            systemfonts_1.3.6    vctrs_0.7.4         
 #>  [16] wk_0.9.5             pkgconfig_2.0.3      crayon_1.5.3        
 #>  [19] fastmap_1.2.0        magick_2.9.1         XVector_0.54.0      
-#>  [22] paws.common_0.9.0    labeling_0.4.3       rmarkdown_2.32      
+#>  [22] paws.common_0.9.0    labeling_0.4.3       rmarkdown_2.33      
 #>  [25] graph_1.92.0         ragg_1.6.0           purrr_1.3.0         
 #>  [28] bit_4.6.0            xfun_0.64            cachem_1.1.0        
-#>  [31] grumpy_1.0.0         jsonlite_2.0.0       blob_1.3.0          
+#>  [31] grumpy_1.0.0         jsonlite_2.1.0       blob_1.3.0          
 #>  [34] DelayedArray_0.40.0  uuid_1.2-2           R6_2.6.1            
 #>  [37] bslib_0.12.0         RColorBrewer_1.1-3   reticulate_1.48.0   
 #>  [40] jquerylib_0.1.4      Rcpp_1.1.2           bookdown_0.48       
